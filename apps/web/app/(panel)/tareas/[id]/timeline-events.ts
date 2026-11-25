@@ -30,7 +30,7 @@ export function armarLineaDeTiempo(tarea: TareaDetalle): EventoLinea[] {
       fecha: avance.registradoEn,
       autor: avance.autor.nombre,
       titulo: avance.actividad,
-      texto: avance.descripcion,
+      texto: avance.descripcion === '' ? null : avance.descripcion,
       tono: avance.porcentaje === 100 ? 'verde' : 'marino',
       etiquetas: [
         `${String(avance.porcentaje)} %`,
