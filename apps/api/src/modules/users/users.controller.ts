@@ -2,8 +2,10 @@ import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/commo
 import {
   type AsignacionRoles,
   type DesactivacionUsuario,
+  type EdicionUsuario,
   esquemaAsignacionRoles,
   esquemaDesactivacionUsuario,
+  esquemaEdicionUsuario,
   esquemaMotivo,
   esquemaRestablecimientoContrasena,
   type Motivo,
@@ -39,6 +41,17 @@ export class UsuariosController {
   @RequierePermiso('usuario:ver')
   obtener(@Param('id', validarId) id: string): Promise<UsuarioDetalle> {
     return this.consulta.obtener(id);
+  }
+
+  @Put(':id')
+  @RequierePermiso('usuario:gestionar')
+  editar(
+    @Param('id', validarId) id: string,
+    @Body(new ValidacionZod(esquemaEdicionUsuario)) datos: EdicionUsuario,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<UsuarioDetalle> {
+    return this.gestion.editar(id, datos, actorDesde(usuario, cliente));
   }
 
   @Put(':id/roles')
