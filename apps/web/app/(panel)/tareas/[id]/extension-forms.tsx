@@ -9,17 +9,6 @@ import { ESTADO_INICIAL, type EstadoFormulario } from '@/lib/form-state';
 
 type AccionFormulario = (anterior: EstadoFormulario, datos: FormData) => Promise<EstadoFormulario>;
 
-export function BotonAcuse({ accion }: { accion: () => Promise<EstadoFormulario> }): ReactNode {
-  const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
-
-  return (
-    <form action={accionFormulario} className="flex flex-col items-start gap-2">
-      {estado.exito ? null : <MensajeFormulario estado={estado} />}
-      <BotonEnvio textoPendiente="Confirmando…">Confirmar recepción</BotonEnvio>
-    </form>
-  );
-}
-
 interface PropiedadesFormularioProrroga {
   accion: AccionFormulario;
   fechaLimite: string;
