@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { esquemaEstadoTarea } from './task-states';
 import { esquemaTareaResumen } from './tasks';
 
 export const MAXIMO_DIAS_PERIODO = 366;
@@ -60,9 +61,30 @@ export const esquemaIndicadoresArea = esquemaConteoTareas.extend({
   personas: z.number().int().nonnegative(),
 });
 
+export const GRANULARIDADES_ACTIVIDAD = ['DIA', 'SEMANA', 'MES'] as const;
+
+export const esquemaPuntoActividad = z.object({
+  desde: z.iso.date(),
+  hasta: z.iso.date(),
+  asignadas: z.number().int().nonnegative(),
+  terminadas: z.number().int().nonnegative(),
+});
+export type PuntoActividad = z.infer<typeof esquemaPuntoActividad>;
+
+export const esquemaDistribucionAbiertas = z.object({
+  aTiempo: z.number().int().nonnegative(),
+  porVencer: z.number().int().nonnegative(),
+  vencidas: z.number().int().nonnegative(),
+  porEstado: z.array(z.object({ estado: esquemaEstadoTarea, cantidad: z.number().int().nonnegative() })),
+});
+export type DistribucionAbiertas = z.infer<typeof esquemaDistribucionAbiertas>;
+
 export const esquemaTablero = z.object({
   desde: z.iso.date(),
   hasta: z.iso.date(),
+  granularidad: z.enum(GRANULARIDADES_ACTIVIDAD),
+  actividad: z.array(esquemaPuntoActividad),
+  abiertas: esquemaDistribucionAbiertas,
   equipo: esquemaConteoTareas.extend({ porRevisar: z.number().int().nonnegative() }),
   clientes: z.object({ activos: z.number().int().nonnegative(), nuevos: z.number().int().nonnegative() }).nullable(),
   trabajadoresActivos: z.number().int().nonnegative().nullable(),
