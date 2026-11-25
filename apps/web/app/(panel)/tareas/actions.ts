@@ -222,6 +222,7 @@ export async function registrarAvance(
     observaciones: leerTexto(datos, 'observaciones'),
     proximoPaso: leerTexto(datos, 'proximoPaso'),
     corrigeAId: leerTexto(datos, 'corrigeAId'),
+    itemId: leerTexto(datos, 'itemId'),
     subidaIds: leerLista(datos, 'subidaIds'),
   };
   const entrada = esquemaAvanceEntrada.safeParse(campos);
@@ -350,6 +351,7 @@ export async function revisarTarea(
   const entrada = esquemaRevisionEntrada.safeParse({
     decision: leerTexto(datos, 'decision'),
     comentario: leerTexto(datos, 'comentario'),
+    itemsObservados: leerLista(datos, 'itemsObservados'),
   });
 
   if (!entrada.success) {
