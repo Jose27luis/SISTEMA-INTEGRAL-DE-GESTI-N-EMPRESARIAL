@@ -4162,6 +4162,17 @@ Pedidos de Gerencia: poder editar al usuario, una página de Tareas que se entie
 
 **Verificación por la API** en el entorno de prueba: la edición de un usuario sin ficha cambió nombre y correo, y el ingreso funcionó con el correo nuevo; un correo repetido o mal escrito se rechazó, y un usuario sin permiso recibió 403. El tablero de noviembre devolvió 30 días y el de tres meses, 14 semanas; las abiertas se repartieron en 2 a tiempo, 1 por vencer y 1 vencida, y finanzas trajo seis meses. Las bandejas contaron distinto para el gerente y para la responsable, y los filtros nuevos devolvieron lo esperado. Inicio, Tareas en sus tres vistas, el detalle de usuario y «Por revisar» se generaron sin errores. La interfaz la revisa el usuario.
 
+### 12.24 Respaldos .back de DSCOM
+
+Pedido del equipo contable: poder subir los respaldos `.back` que genera DSCOM.
+
+- La extensión `.back` se suma a los formatos del cargador (tareas, avances y evidencias), con el mismo límite de 200 MB.
+- No tiene una firma de contenido conocida, así que se acepta como binario (`application/octet-stream`) sin vista previa: el visor ofrece descargarlo. Ícono y etiqueta propios: «Respaldo DSCOM».
+- Salvaguarda: si el contenido empieza como un programa ejecutable (Windows, Linux, macOS o un script), se rechaza aunque la extensión sea `.back`.
+- La descarga siempre es como adjunto, con `nosniff` y política de seguridad restrictiva, igual que el resto de archivos.
+
+**Verificación por la API** en el entorno de prueba: un `.back` binario se subió y quedó como `application/octet-stream`; un ejecutable renombrado `.back` se rechazó al finalizar la subida; un `.bak` siguió rechazado por formato. Pruebas unitarias del detector incluidas.
+
 ---
 
 ## Licencia y titularidad
