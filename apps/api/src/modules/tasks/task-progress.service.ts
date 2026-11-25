@@ -92,6 +92,17 @@ export class AvancesTareaService {
       }
     }
 
+    if (entrada.itemId !== null) {
+      const item = await this.prisma.itemVerificacion.count({ where: { id: entrada.itemId, tareaId } });
+
+      if (item === 0) {
+        throw new BadRequestException({
+          mensaje: 'Revise los datos ingresados.',
+          errores: [{ campo: 'itemId', mensaje: 'El paso no pertenece a esta tarea.' }],
+        });
+      }
+    }
+
     const evidencias = this.prepararEvidencias(archivos);
     const carpeta = participacion.clienteId === null ? 'general' : `clientes/${participacion.clienteId}`;
     const guardados: { evidencia: EvidenciaPreparada; guardado: ArchivoGuardado }[] = [];
@@ -114,6 +125,13 @@ export class AvancesTareaService {
 
     const notificados = await this.prisma.$transaction(async (tx) => {
       const avance = await tx.avance.create({ data: { ...datosAvance, tareaId, autorId: usuario.usuarioId } });
+
+      if (entrada.itemId !== null) {
+        await tx.itemVerificacion.updateMany({
+          where: { id: entrada.itemId, tareaId, completadoEn: null },
+          data: { completadoEn: new Date(), completadoPorId: usuario.usuarioId },
+        });
+      }
       const archivoIds: string[] = [];
       const subidos = await this.subidas.consumir(tx, subidaIds, usuario.usuarioId, participacion.clienteId);
 
