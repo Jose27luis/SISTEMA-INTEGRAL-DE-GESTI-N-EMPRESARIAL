@@ -114,7 +114,9 @@ export class AvancesTareaService {
       });
     }
 
-    const { subidaIds, ...datosAvance } = entrada;
+    const { subidaIds, ...resto } = entrada;
+    const actividad = resto.actividad ?? `Avance al ${String(resto.porcentaje)} %`;
+    const datosAvance = { ...resto, actividad };
 
     if (evidencias.length + subidaIds.length > MAXIMO_EVIDENCIAS_POR_AVANCE) {
       throw new BadRequestException({
@@ -213,7 +215,7 @@ export class AvancesTareaService {
           ],
           tipo: 'AVANCE_REGISTRADO',
           titulo: `Avance en ${tarea.codigo}: ${String(entrada.porcentaje)} %`,
-          mensaje: `${tarea.titulo} · ${entrada.actividad}`,
+          mensaje: `${tarea.titulo} · ${actividad}`,
           enlace: `/tareas/${tareaId}`,
           entidad: 'tarea',
           entidadId: tareaId,
