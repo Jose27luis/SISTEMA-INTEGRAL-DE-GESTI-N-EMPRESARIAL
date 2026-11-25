@@ -19,6 +19,18 @@ describe('detectarTipoSubida', () => {
     expect(detectarTipoSubida(Buffer.from([0x00, 0x01, 0x02]), 'falso.csv')).toBeNull();
   });
 
+  it('acepta respaldos .back de DSCOM como binarios y rechaza ejecutables renombrados', () => {
+    expect(detectarTipoSubida(Buffer.from([0x01, 0x00, 0x9a, 0x44, 0x53]), 'EMPRESA2026.back')).toEqual({
+      mime: 'application/octet-stream',
+      extension: 'back',
+      vistaPrevia: false,
+    });
+    expect(detectarTipoSubida(ZIP, 'respaldo.BACK')?.extension).toBe('back');
+    expect(detectarTipoSubida(Buffer.from('MZ\x90\x00'), 'respaldo.back')).toBeNull();
+    expect(detectarTipoSubida(Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02]), 'respaldo.back')).toBeNull();
+    expect(detectarTipoSubida(Buffer.from('#!/bin/sh\n'), 'respaldo.back')).toBeNull();
+  });
+
   it('rechaza un archivo cuyo contenido no corresponde a su extensión', () => {
     expect(detectarTipoSubida(Buffer.from('MZ\x90\x00'), 'factura.pdf')).toBeNull();
     expect(detectarTipoSubida(ZIP, 'programa.exe')).toBeNull();
