@@ -5,6 +5,7 @@ const ZIP: TipoArchivo = { mime: 'application/zip', extension: 'zip', vistaPrevi
 const PPT: TipoArchivo = { mime: 'application/vnd.ms-powerpoint', extension: 'ppt', vistaPrevia: false };
 const CSV: TipoArchivo = { mime: 'text/csv', extension: 'csv', vistaPrevia: false };
 const TXT: TipoArchivo = { mime: 'text/plain', extension: 'txt', vistaPrevia: false };
+const RESPALDO: TipoArchivo = { mime: 'application/octet-stream', extension: 'back', vistaPrevia: false };
 
 export const MIMES_OFFICE = new Set([
   'application/msword',
@@ -25,8 +26,28 @@ function pareceTexto(cabecera: Buffer): boolean {
   return reemplazos <= 2;
 }
 
+const FIRMAS_EJECUTABLES = [
+  [0x4d, 0x5a],
+  [0x7f, 0x45, 0x4c, 0x46],
+  [0xfe, 0xed, 0xfa, 0xce],
+  [0xfe, 0xed, 0xfa, 0xcf],
+  [0xce, 0xfa, 0xed, 0xfe],
+  [0xcf, 0xfa, 0xed, 0xfe],
+  [0xca, 0xfe, 0xba, 0xbe],
+  [0x23, 0x21],
+].map((bytes) => Buffer.from(bytes));
+
+function esEjecutable(cabecera: Buffer): boolean {
+  return FIRMAS_EJECUTABLES.some((firma) => cabecera.subarray(0, firma.length).equals(firma));
+}
+
 export function detectarTipoSubida(cabecera: Buffer, nombre: string): TipoArchivo | null {
   const extension = extensionDeNombre(nombre);
+
+  if (extension === 'back') {
+    return cabecera.length === 0 || esEjecutable(cabecera) ? null : RESPALDO;
+  }
+
   const conocido = detectarTipoArchivo(cabecera, nombre);
 
   if (conocido !== null) {
