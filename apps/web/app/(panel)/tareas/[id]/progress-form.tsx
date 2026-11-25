@@ -303,8 +303,7 @@ export function FormularioAvance({
           id="actividad"
           name="actividad"
           etiqueta="¿Qué hizo?"
-          required
-          minLength={3}
+          ayuda="Opcional. Si lo deja vacío se guarda como «Avance al N %»."
           maxLength={200}
           data-enfoque
           defaultValue={estado.exito ? undefined : estado.valores.actividad}
@@ -320,8 +319,7 @@ export function FormularioAvance({
         id={paso === undefined ? 'descripcion' : `descripcion-${paso.id}`}
         name="descripcion"
         etiqueta={paso === undefined ? 'Detalle' : 'Cómo lo resolvió'}
-        required
-        minLength={3}
+        ayuda="Opcional."
         rows={paso === undefined ? 3 : 2}
         maxLength={5000}
         defaultValue={estado.exito ? undefined : estado.valores.descripcion}
@@ -342,9 +340,9 @@ export function FormularioAvance({
             name="minutosDedicados"
             type="number"
             etiqueta="Minutos dedicados"
+            ayuda="Opcional."
             min={0}
             max={1440}
-            required
             value={minutos}
             onChange={(evento) => {
               setMinutos(evento.target.value);
