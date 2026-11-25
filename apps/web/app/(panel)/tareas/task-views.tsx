@@ -1,58 +1,131 @@
 import { type EstadoTarea, ETIQUETAS_ESTADO_TAREA, type TareaResumen } from '@sige/types';
 import { cn } from '@sige/ui/cn';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BarraAvance, EstadoTareaInsignia, PrioridadInsignia } from '@/components/task-badges';
 import { TarjetaTarea } from '@/components/task-card';
-import { formatearFecha } from '@/lib/format';
+import { describirPlazo, fechaHoyEnLima, formatearFecha, formatearPlazo } from '@/lib/format';
 
 const COLUMNAS_TABLERO: EstadoTarea[] = ['PENDIENTE', 'EN_PROCESO', 'EN_REVISION', 'OBSERVADA', 'CORREGIDA'];
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
-export function VistaLista({ tareas }: { tareas: TareaResumen[] }): ReactNode {
+function iniciales(nombre: string): string {
+  return nombre
+    .split(/\s+/u)
+    .filter((parte) => parte !== '')
+    .slice(0, 2)
+    .map((parte) => parte.charAt(0).toUpperCase())
+    .join('');
+}
+
+const PUNTO_SEMAFORO: Record<TareaResumen['semaforo'], string> = {
+  A_TIEMPO: 'bg-verde',
+  POR_VENCER: 'bg-dorado',
+  VENCIDA: 'bg-rojo',
+  CERRADA: 'bg-borde',
+};
+
+function FilaTarea({ tarea, hoy, indice }: { tarea: TareaResumen; hoy: string; indice: number }): ReactNode {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[52rem] text-left text-sm">
-        <thead className="border-b border-borde text-xs tracking-wide text-apagado uppercase">
-          <tr>
-            <th scope="col" className="py-3 pr-4 font-semibold">Tarea</th>
-            <th scope="col" className="py-3 pr-4 font-semibold">Responsable</th>
-            <th scope="col" className="py-3 pr-4 font-semibold">Vence</th>
-            <th scope="col" className="py-3 pr-4 font-semibold">Prioridad</th>
-            <th scope="col" className="py-3 pr-4 font-semibold">Avance</th>
-            <th scope="col" className="py-3 pr-4 font-semibold">Estado</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-borde">
-          {tareas.map((tarea) => (
-            <tr key={tarea.id}>
-              <td className="py-3 pr-4">
-                <Link href={`/tareas/${tarea.id}`} className="font-semibold text-marino hover:underline">
-                  {tarea.titulo}
-                </Link>
-                <p className="text-xs text-apagado">
-                  {tarea.codigo} · {tarea.cliente?.nombre ?? 'Interna'}
-                </p>
-              </td>
-              <td className="py-3 pr-4">{tarea.responsable.nombre}</td>
-              <td className={cn('py-3 pr-4 whitespace-nowrap', tarea.atrasada && 'font-semibold text-rojo')}>
-                {formatearFecha(tarea.fechaLimite)}
-                {tarea.horaLimite === null ? null : <span className="block text-xs">{tarea.horaLimite}</span>}
-                {tarea.atrasada ? <span className="block text-xs">Atrasada</span> : null}
-              </td>
-              <td className="py-3 pr-4">
-                <PrioridadInsignia prioridad={tarea.prioridad} />
-              </td>
-              <td className="w-40 py-3 pr-4">
-                <BarraAvance porcentaje={tarea.porcentajeAvance} />
-              </td>
-              <td className="py-3 pr-4">
-                <EstadoTareaInsignia estado={tarea.estado} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <li className="motion-safe:animate-entrar" style={{ animationDelay: `${String(Math.min(indice, 12) * 30)}ms` }}>
+      <Link
+        href={`/tareas/${tarea.id}`}
+        className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 transition-colors hover:bg-fondo sm:px-4 md:grid-cols-[auto_minmax(0,2.4fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_7rem_auto_auto]"
+      >
+        <span
+          aria-hidden="true"
+          className={cn('size-2.5 rounded-full', PUNTO_SEMAFORO[tarea.semaforo], tarea.semaforo === 'VENCIDA' && 'motion-safe:animate-pulse')}
+        />
+        <span className="min-w-0">
+          <span className="block truncate font-semibold text-marino group-hover:text-marino-claro">{tarea.titulo}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-apagado">
+            <span>{tarea.codigo}</span>
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{tarea.cliente?.nombre ?? 'Interna'}</span>
+            {tarea.esperandoAcuse ? (
+              <span className={cn('rounded-full px-1.5 font-semibold', tarea.sinAcuse ? 'bg-rojo-suave text-rojo' : 'bg-dorado-suave text-dorado-oscuro')}>
+                {tarea.sinAcuse ? 'Sin acuse +24 h' : 'Por confirmar'}
+              </span>
+            ) : null}
+            {tarea.sinReporte ? <span className="rounded-full bg-rojo-suave px-1.5 font-semibold text-rojo">Sin reporte</span> : null}
+            <span className="md:hidden">· {tarea.responsable.nombre}</span>
+          </span>
+        </span>
+        <span className="hidden min-w-0 items-center gap-2 md:flex">
+          <span
+            aria-hidden="true"
+            className="grid size-7 shrink-0 place-items-center rounded-full bg-marino/8 text-[0.6875rem] font-bold text-marino"
+          >
+            {iniciales(tarea.responsable.nombre)}
+          </span>
+          <span className="truncate text-sm text-tinta">{tarea.responsable.nombre}</span>
+        </span>
+        <span className="col-start-2 row-start-2 min-w-0 text-xs md:col-start-auto md:row-start-auto md:text-sm">
+          <span className={cn('block truncate font-medium', tarea.atrasada ? 'text-rojo' : tarea.semaforo === 'POR_VENCER' ? 'text-dorado-oscuro' : 'text-tinta')}>
+            {tarea.estado === 'FINALIZADA' || tarea.estado === 'CANCELADA'
+              ? `Límite ${formatearPlazo(tarea.fechaLimite, tarea.horaLimite)}`
+              : describirPlazo(tarea.fechaLimite, tarea.horaLimite, hoy, tarea.atrasada)}
+          </span>
+          <span className="hidden text-xs text-apagado md:block">{formatearFecha(tarea.fechaLimite)}</span>
+        </span>
+        <span className="hidden md:block">
+          <BarraAvance porcentaje={tarea.porcentajeAvance} />
+        </span>
+        <span className="row-span-2 flex flex-col items-end gap-1 md:row-span-1 md:flex-row md:items-center md:gap-2">
+          <PrioridadInsignia prioridad={tarea.prioridad} />
+          <EstadoTareaInsignia estado={tarea.estado} />
+        </span>
+        <ChevronRight
+          aria-hidden="true"
+          className="hidden size-4 text-borde transition-all group-hover:translate-x-0.5 group-hover:text-marino-claro md:block"
+        />
+      </Link>
+    </li>
+  );
+}
+
+function agruparPorPlazo(tareas: readonly TareaResumen[], hoy: string): { titulo: string; tono: string; tareas: TareaResumen[] }[] {
+  const semana = new Date(`${hoy}T00:00:00Z`);
+  semana.setUTCDate(semana.getUTCDate() + 7);
+  const limiteSemana = semana.toISOString().slice(0, 10);
+  const cerrada = (tarea: TareaResumen): boolean => tarea.estado === 'FINALIZADA' || tarea.estado === 'CANCELADA';
+  const grupos = [
+    { titulo: 'Atrasadas', tono: 'text-rojo', tareas: tareas.filter((tarea) => !cerrada(tarea) && tarea.atrasada) },
+    { titulo: 'Hoy', tono: 'text-dorado-oscuro', tareas: tareas.filter((tarea) => !cerrada(tarea) && !tarea.atrasada && tarea.fechaLimite === hoy) },
+    {
+      titulo: 'Próximos 7 días',
+      tono: 'text-marino',
+      tareas: tareas.filter((tarea) => !cerrada(tarea) && tarea.fechaLimite > hoy && tarea.fechaLimite <= limiteSemana),
+    },
+    { titulo: 'Más adelante', tono: 'text-marino', tareas: tareas.filter((tarea) => !cerrada(tarea) && tarea.fechaLimite > limiteSemana) },
+    { titulo: 'Cerradas', tono: 'text-apagado', tareas: tareas.filter(cerrada) },
+  ];
+
+  return grupos.filter((grupo) => grupo.tareas.length > 0);
+}
+
+export function VistaLista({ tareas, agrupar = false }: { tareas: TareaResumen[]; agrupar?: boolean }): ReactNode {
+  const hoy = fechaHoyEnLima();
+  const grupos = agrupar ? agruparPorPlazo(tareas, hoy) : [{ titulo: '', tono: '', tareas }];
+
+  return (
+    <div className="flex flex-col gap-5">
+      {grupos.map((grupo) => (
+        <section key={grupo.titulo} aria-label={grupo.titulo === '' ? 'Tareas' : grupo.titulo} className="flex flex-col gap-2">
+          {grupo.titulo === '' ? null : (
+            <h2 className={cn('flex items-center gap-2 px-1 text-xs font-bold tracking-wide uppercase', grupo.tono)}>
+              {grupo.titulo}
+              <span className="rounded-full bg-fondo px-2 py-0.5 text-[0.6875rem] text-apagado tabular-nums">{grupo.tareas.length}</span>
+            </h2>
+          )}
+          <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie">
+            {grupo.tareas.map((tarea, indice) => (
+              <FilaTarea key={tarea.id} tarea={tarea} hoy={hoy} indice={indice} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
