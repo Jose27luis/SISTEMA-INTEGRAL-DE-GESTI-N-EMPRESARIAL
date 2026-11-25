@@ -408,6 +408,8 @@ export const esquemaFiltroTareas = z.object({
   clienteId: vacioAIndefinido.pipe(z.uuid().optional()).optional(),
   prioridad: vacioAIndefinido.pipe(esquemaPrioridad.optional()).optional(),
   atrasadas: vacioAIndefinido.pipe(z.literal('si').optional()).optional(),
+  mias: vacioAIndefinido.pipe(z.literal('si').optional()).optional(),
+  porConfirmar: vacioAIndefinido.pipe(z.literal('si').optional()).optional(),
   desde: vacioAIndefinido.pipe(z.iso.date().optional()).optional(),
   hasta: vacioAIndefinido.pipe(z.iso.date().optional()).optional(),
   pagina: z.coerce.number().int().positive().max(100000).default(1),
@@ -417,6 +419,16 @@ export const esquemaFiltroTareas = z.object({
 export const esquemaPaginaTareas = esquemaMetadatosPagina.extend({
   elementos: z.array(esquemaTareaResumen),
 });
+
+export const esquemaBandejasTareas = z.object({
+  mias: z.number().int().nonnegative(),
+  atrasadas: z.number().int().nonnegative(),
+  porConfirmar: z.number().int().nonnegative(),
+  enRevision: z.number().int().nonnegative(),
+  abiertas: z.number().int().nonnegative(),
+  cerradas: z.number().int().nonnegative(),
+});
+export type BandejasTareas = z.infer<typeof esquemaBandejasTareas>;
 
 export const esquemaMiTrabajo = z.object({
   atrasadas: z.array(esquemaTareaResumen),
