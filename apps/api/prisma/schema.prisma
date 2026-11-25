@@ -576,6 +576,7 @@ model RondaRevision {
   revisorId  String           @map("revisor_id") @db.Uuid
   decision   DecisionRevision
   comentario String?
+  itemsObservados String[]    @default([]) @map("items_observados") @db.Uuid
   fecha      DateTime         @default(now()) @db.Timestamptz(3)
 
   tarea   Tarea   @relation(fields: [tareaId], references: [id])
@@ -599,9 +600,11 @@ model Avance {
   observaciones    String?
   proximoPaso      String?   @map("proximo_paso")
   corrigeAId       String?   @map("corrige_a_id") @db.Uuid
+  itemId           String?   @map("item_id") @db.Uuid
 
   tarea       Tarea       @relation(fields: [tareaId], references: [id])
   autor       Usuario     @relation(fields: [autorId], references: [id])
+  item        ItemVerificacion? @relation(fields: [itemId], references: [id])
   corrigeA    Avance?     @relation("CorreccionDeAvance", fields: [corrigeAId], references: [id])
   correcciones Avance[]   @relation("CorreccionDeAvance")
   evidencias  Evidencia[]
@@ -985,6 +988,7 @@ model ItemVerificacion {
 
   tarea         Tarea    @relation(fields: [tareaId], references: [id])
   completadoPor Usuario? @relation(fields: [completadoPorId], references: [id])
+  avances       Avance[]
 
   @@unique([tareaId, orden])
   @@map("items_verificacion")
