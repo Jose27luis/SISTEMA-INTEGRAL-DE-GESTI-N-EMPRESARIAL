@@ -49,7 +49,10 @@ export class ConsultaUsuariosService {
   }
 
   async obtener(id: string): Promise<UsuarioDetalle> {
-    const usuario = await this.prisma.usuario.findUnique({ where: { id }, include: INCLUSION_ROLES });
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id },
+      include: { ...INCLUSION_ROLES, trabajador: { select: { id: true } } },
+    });
 
     if (usuario === null) {
       throw new NotFoundException({ mensaje: 'El usuario no existe.', errores: [] });
@@ -65,6 +68,7 @@ export class ConsultaUsuariosService {
           OR: [{ responsableId: usuario.id }, { revisorId: usuario.id }],
         },
       }),
+      trabajadorId: usuario.trabajador?.id ?? null,
     };
   }
 }
