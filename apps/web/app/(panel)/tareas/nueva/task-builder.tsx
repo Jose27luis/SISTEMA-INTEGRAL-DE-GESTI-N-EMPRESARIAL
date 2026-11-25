@@ -349,7 +349,7 @@ export function ConstructorTarea({
             <CargadorArchivos
               nombre="subidaIds"
               etiqueta="Archivos para el responsable"
-              ayuda="Word, Excel, PDF, imágenes y comprimidos, hasta 200 MB cada uno. Con varias personas, todas reciben los mismos archivos. No se guardan en el borrador."
+              ayuda="Word, Excel, PDF, imágenes, comprimidos y respaldos .back de DSCOM, hasta 200 MB cada uno. Con varias personas, todas reciben los mismos archivos. No se guardan en el borrador."
               maximo={MAXIMO_ARCHIVOS_POR_ENVIO}
               error={estado.errores.subidaIds}
             />
