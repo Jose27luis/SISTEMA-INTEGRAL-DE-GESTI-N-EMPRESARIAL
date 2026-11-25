@@ -221,6 +221,7 @@ export const esquemaAvance = z.object({
   observaciones: z.string().nullable(),
   proximoPaso: z.string().nullable(),
   corrigeAId: z.uuid().nullable(),
+  itemId: z.uuid().nullable(),
   evidencias: z.array(esquemaEvidencia),
 });
 
@@ -253,6 +254,7 @@ export const esquemaRondaRevision = z.object({
   revisor: esquemaPersona,
   decision: esquemaDecisionRevision,
   comentario: z.string().nullable(),
+  itemsObservados: z.array(z.uuid()),
   fecha: z.iso.datetime(),
 });
 
@@ -294,6 +296,7 @@ export const esquemaTareaDetalle = esquemaTareaResumen.extend({
       completado: z.boolean(),
       completadoPor: z.string().nullable(),
       completadoEn: z.iso.datetime().nullable(),
+      observadoEnRonda: z.number().int().positive().nullable(),
     }),
   ),
   avances: z.array(esquemaAvance),
@@ -331,8 +334,20 @@ export const esquemaAvanceEntrada = z.object({
     .transform((valor) => (valor === '' ? null : valor))
     .pipe(z.uuid().nullable())
     .nullable(),
+  itemId: z
+    .string()
+    .trim()
+    .transform((valor) => (valor === '' ? null : valor))
+    .pipe(z.uuid().nullable())
+    .nullable()
+    .default(null),
   subidaIds: esquemaListaSubidas,
 });
+
+const esquemaListaItemsObservados = z.preprocess(
+  (valor: unknown): unknown[] => (valor === undefined || valor === '' ? [] : Array.isArray(valor) ? (valor as unknown[]) : [valor]),
+  z.array(z.uuid()).max(MAXIMO_ITEMS_VERIFICACION),
+);
 
 export const esquemaEnvioEntrada = z.object({
   comentario: textoOpcional(1000),
@@ -342,8 +357,17 @@ export const esquemaRevisionEntrada = z
   .object({
     decision: esquemaDecisionRevision,
     comentario: textoOpcional(2000),
+    itemsObservados: esquemaListaItemsObservados,
   })
   .superRefine((revision, contexto) => {
+    if (revision.decision === 'APROBADA' && revision.itemsObservados.length > 0) {
+      contexto.addIssue({
+        code: 'custom',
+        path: ['itemsObservados'],
+        message: 'Para aprobar, quite las marcas de pasos observados.',
+      });
+    }
+
     if (revision.decision === 'OBSERVADA' && (revision.comentario === null || revision.comentario.length < 5)) {
       contexto.addIssue({
         code: 'custom',
