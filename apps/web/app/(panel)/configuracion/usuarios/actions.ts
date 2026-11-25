@@ -2,6 +2,7 @@
 
 import {
   esquemaAsignacionRoles,
+  esquemaEdicionUsuario,
   esquemaMotivo,
   esquemaRestablecimientoContrasena,
   esquemaUsuarioDetalle,
@@ -12,10 +13,12 @@ import { solicitarApi } from '@/lib/api';
 import {
   type EstadoFormulario,
   estadoConError,
+  estadoDesdeProblemas,
   estadoExitoso,
   leerLista,
   leerOpcional,
   leerTexto,
+  valoresDeFormulario,
 } from '@/lib/form-state';
 
 const ERROR_USUARIO: EstadoFormulario = estadoConError({ mensaje: 'Usuario no válido.', errores: [] });
@@ -138,6 +141,36 @@ export async function restablecerContrasena(
 
   revalidatePath('/configuracion/usuarios', 'layout');
   return estadoExitoso('Contraseña actualizada. Se cerraron las sesiones abiertas del usuario.');
+}
+
+export async function editarUsuario(
+  usuarioId: string,
+  _anterior: EstadoFormulario,
+  datos: FormData,
+): Promise<EstadoFormulario> {
+  if (!z.uuid().safeParse(usuarioId).success) {
+    return ERROR_USUARIO;
+  }
+
+  const valores = valoresDeFormulario(datos);
+  const entrada = esquemaEdicionUsuario.safeParse({ nombre: leerTexto(datos, 'nombre'), correo: leerTexto(datos, 'correo') });
+
+  if (!entrada.success) {
+    return estadoDesdeProblemas(entrada.error.issues, valores);
+  }
+
+  const resultado = await solicitarApi(`/usuarios/${usuarioId}`, {
+    metodo: 'PUT',
+    cuerpo: entrada.data,
+    esquema: esquemaUsuarioDetalle,
+  });
+
+  if (!resultado.ok) {
+    return estadoConError(resultado.error, valores);
+  }
+
+  revalidatePath('/configuracion/usuarios', 'layout');
+  return estadoExitoso('Datos de la cuenta actualizados.');
 }
 
 export async function asignarRoles(
