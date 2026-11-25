@@ -23,6 +23,7 @@ export const EXTENSIONES_SUBIDA = [
   'jpeg',
   'webp',
   'zip',
+  'back',
 ] as const;
 
 export const ACEPTAR_SUBIDA = EXTENSIONES_SUBIDA.map((extension) => `.${extension}`).join(',');
@@ -40,7 +41,7 @@ export const esquemaSubidaEntrada = z.object({
     .max(255, 'El nombre del archivo es demasiado largo.')
     .refine(
       (nombre) => (EXTENSIONES_SUBIDA as readonly string[]).includes(extensionDeNombre(nombre)),
-      'Formato no admitido: use PDF, Word, Excel, PowerPoint, CSV, TXT, imágenes o ZIP.',
+      'Formato no admitido: use PDF, Word, Excel, PowerPoint, CSV, TXT, imágenes, ZIP o respaldos .back de DSCOM.',
     ),
   tamanoBytes: z
     .number()
@@ -75,7 +76,7 @@ export const esquemaListaSubidas = z.preprocess(
   z.array(z.uuid()).max(MAXIMO_ARCHIVOS_POR_ENVIO, `Máximo ${String(MAXIMO_ARCHIVOS_POR_ENVIO)} archivos.`),
 );
 
-export const TIPOS_VISTA = ['pdf', 'imagen', 'documento', 'hoja', 'presentacion', 'texto', 'comprimido'] as const;
+export const TIPOS_VISTA = ['pdf', 'imagen', 'documento', 'hoja', 'presentacion', 'texto', 'comprimido', 'respaldo'] as const;
 export const esquemaTipoVista = z.enum(TIPOS_VISTA);
 export type TipoVista = z.infer<typeof esquemaTipoVista>;
 
@@ -133,6 +134,10 @@ export function tipoVistaDe(nombre: string, mime: string): TipoVista {
 
   if (['doc', 'docx'].includes(extension)) {
     return 'documento';
+  }
+
+  if (extension === 'back') {
+    return 'respaldo';
   }
 
   return extension === 'zip' ? 'comprimido' : 'texto';
