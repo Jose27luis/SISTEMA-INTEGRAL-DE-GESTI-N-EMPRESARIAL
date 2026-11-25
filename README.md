@@ -4116,6 +4116,24 @@ Pedido de Gerencia: adjuntar archivos desde «Nueva tarea» (antes solo se podí
 
 **Verificación por la API** en el entorno de prueba: una tarea creada con un CSV lo mostró en su detalle; la responsable lo descargó (200) y dos personas ajenas recibieron 403. Reusar una subida ya usada se rechazó. Un lote de 2 responsables compartió el mismo archivo: ambas lo abrieron (incluida la vista de la hoja) y una tercera persona recibió 403. El constructor y el detalle se generaron sin errores. La interfaz la revisa el usuario.
 
+### 12.22 Tareas a medida, parte D: espacio de trabajo para resolver
+
+El detalle de la tarea pasó de ser un conjunto de formularios a un espacio de trabajo guiado.
+
+| Pieza | Qué hace |
+|---|---|
+| Siguiente paso | Barra fija arriba con un anillo de avance y la única acción que le toca a quien mira la tarea: confirmar recepción, iniciar, completar pasos, registrar avance, entregar, corregir lo observado, revisar o finalizar. Las dos primeras se hacen desde la barra; las demás llevan a su sección y la resaltan. A quien no le toca nada le muestra qué se está esperando y de quién. La regla está en `tareas/[id]/next-step.ts`. |
+| Avance rápido | «¿Qué hizo?», detalle, deslizador de porcentaje (con atajos 25/50/75/100 y el porcentaje que sugiere la lista), cronómetro que sigue contando aunque se recargue la página (se guarda en el navegador por tarea) con «Usar N min», atajos de minutos, archivos, y dificultades, observaciones, próximo paso y corrección plegados en «Más detalles». |
+| Lista que mueve el avance | Marcar o desmarcar responde al instante. Cada paso pendiente tiene «Completar con evidencia»: una nota, archivos y minutos que registran un avance ligado al paso, lo marcan como hecho y proponen el porcentaje según los pasos completos. La barra por segmentos muestra hechos (verde), observados (rojo) y pendientes. |
+| Historial único | Avances (con sus evidencias), comentarios, revisiones, cambios de estado, recepción y prórrogas en una sola línea de tiempo con filtros. El formulario de comentarios está dentro. |
+| Revisión lado a lado | El revisor ve los pasos con sus evidencias y el visor incrustado al costado (PDF, Excel, Word, imágenes). Puede marcar «Observar» en pasos concretos: al observar, esos pasos se reabren y el responsable los ve en rojo con el número de ronda. No se puede aprobar con pasos marcados ni observar sin explicar qué corregir. |
+
+**Interacción y animaciones:** mano en todo lo que se puede pulsar, cursor de arrastre en lo que se arrastra y flecha redondeada con el color de la marca en el resto (en `app/globals.css`, para todo el sistema). Animaciones cortas: aparición escalonada del historial y la lista, «pop» al marcar un paso, latido suave en el botón del siguiente paso, resaltado dorado al llegar a una sección, anillo que se llena y chispas al finalizar. Si el equipo tiene activada la opción de reducir movimiento, las animaciones se desactivan.
+
+**Datos:** migración `20261205120000_espacio_de_trabajo` con `avances.item_id` (avance ligado a un paso) y `rondas_revision.items_observados` (pasos reabiertos en cada ronda). API: `itemId` en el registro de avance e `itemsObservados` en la revisión; el detalle trae `observadoEnRonda` por paso.
+
+**Verificación por la API** en el entorno de prueba, recorriendo una tarea con dos pasos: la barra mostró a la responsable «Confirme que recibió la tarea», «Empiece el trabajo», los pasos faltantes y «Todo listo para entregar», y al gerente «Esperando que… confirme», «Revise el trabajo entregado» y «El trabajo fue aprobado». Un avance ligado a un paso lo marcó como hecho; un paso de otra tarea se rechazó. Aprobar con un paso marcado se rechazó; observar un paso lo reabrió con «Observado en la ronda 1» y el aviso dijo «1 paso reabierto». Corregido, reenviado, aprobado y finalizado, el historial mostró recepción, pasos, ambas rondas y la barra «Tarea finalizada». Las páginas se generaron sin errores. La interfaz la revisa el usuario.
+
 ---
 
 ## Licencia y titularidad
