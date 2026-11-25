@@ -351,6 +351,10 @@ export class ConsultaTareasService {
         completado: item.completadoEn !== null,
         completadoPor: item.completadoPor?.nombre ?? null,
         completadoEn: aIsoONulo(item.completadoEn),
+        observadoEnRonda:
+          item.completadoEn === null
+            ? (tarea.rondas.find(({ itemsObservados }) => itemsObservados.includes(item.id))?.numero ?? null)
+            : null,
       })),
       avances: tarea.avances.map((avance) => ({
         id: avance.id,
@@ -364,6 +368,7 @@ export class ConsultaTareasService {
         observaciones: avance.observaciones,
         proximoPaso: avance.proximoPaso,
         corrigeAId: avance.corrigeAId,
+        itemId: avance.itemId,
         evidencias: avance.evidencias.map(({ archivo }) => ({
           id: archivo.id,
           nombre: archivo.nombreOriginal,
@@ -398,6 +403,7 @@ export class ConsultaTareasService {
         revisor: ronda.revisor,
         decision: ronda.decision,
         comentario: ronda.comentario,
+        itemsObservados: ronda.itemsObservados,
         fecha: aIso(ronda.fecha),
       })),
       evidenciasAdjuntas,
