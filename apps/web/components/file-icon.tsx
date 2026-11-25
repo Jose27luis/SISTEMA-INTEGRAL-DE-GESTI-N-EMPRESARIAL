@@ -1,6 +1,16 @@
 import { extensionDeNombre } from '@sige/types';
 import { cn } from '@sige/ui/cn';
-import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileType, type LucideIcon, Presentation } from 'lucide-react';
+import {
+  DatabaseBackup,
+  File,
+  FileArchive,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  FileType,
+  type LucideIcon,
+  Presentation,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface EstiloArchivo {
@@ -25,6 +35,7 @@ const ESTILOS: Record<string, EstiloArchivo> = {
   webp: { icono: FileImage, fondo: 'bg-[#f3e8fd]', color: 'text-[#7b2fbf]', etiqueta: 'Imagen' },
   zip: { icono: FileArchive, fondo: 'bg-[#eef0f3]', color: 'text-[#4a5568]', etiqueta: 'ZIP' },
   txt: { icono: FileText, fondo: 'bg-[#eef0f3]', color: 'text-[#4a5568]', etiqueta: 'Texto' },
+  back: { icono: DatabaseBackup, fondo: 'bg-[#e6f0f5]', color: 'text-[#0b5c7a]', etiqueta: 'Respaldo DSCOM' },
 };
 
 const GENERICO: EstiloArchivo = { icono: File, fondo: 'bg-fondo', color: 'text-apagado', etiqueta: 'Archivo' };
