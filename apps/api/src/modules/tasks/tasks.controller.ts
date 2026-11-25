@@ -14,6 +14,7 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import {
   type AsignacionMasiva,
   type AvanceEntrada,
+  type BandejasTareas,
   type CancelacionEntrada,
   type CargaEquipo,
   type ComentarioEntrada,
@@ -127,6 +128,12 @@ export class TareasController {
   @RequierePermiso('tarea:ver')
   opciones(@UsuarioActual() usuario: UsuarioAutenticado): Promise<OpcionesTarea> {
     return this.consulta.opciones(usuario);
+  }
+
+  @Get('bandejas')
+  @RequierePermiso('tarea:ver')
+  bandejas(@UsuarioActual() usuario: UsuarioAutenticado): Promise<BandejasTareas> {
+    return this.consulta.bandejas(usuario);
   }
 
   @Get('carga')
