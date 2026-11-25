@@ -69,7 +69,12 @@ export class ReportesFinancierosService {
     const periodo = hoy.slice(0, 7);
     const inicio = aFechaDb(`${periodo}-01`);
     const fin = aFechaDb(ultimoDiaDelPeriodo(periodo));
-    const [facturado, cobrado, pendiente, vencidos] = await Promise.all([
+    const [anio, mes] = periodo.split('-').map(Number);
+    const periodos = Array.from({ length: 6 }, (_, indice) =>
+      new Date(Date.UTC(anio ?? 2000, (mes ?? 1) - 1 - (5 - indice), 1)).toISOString().slice(0, 7),
+    );
+    const inicioSerie = aFechaDb(`${periodos[0] ?? periodo}-01`);
+    const [facturado, cobrado, pendiente, vencidos, ingresosSerie, cobrosSerie] = await Promise.all([
       this.prisma.ingreso.aggregate({ where: { anuladoEn: null, fechaEmision: { gte: inicio, lte: fin } }, _sum: { monto: true } }),
       this.prisma.cobro.aggregate({ where: { anuladoEn: null, fecha: { gte: inicio, lte: fin } }, _sum: { importe: true } }),
       this.prisma.ingreso.aggregate({ where: { anuladoEn: null, saldo: { gt: 0 } }, _sum: { saldo: true } }),
@@ -78,9 +83,26 @@ export class ReportesFinancierosService {
         where: { anuladoEn: null, saldo: { gt: 0 }, fechaVencimiento: { lt: aFechaDb(hoy) } },
         _sum: { saldo: true },
       }),
+      this.prisma.ingreso.findMany({
+        where: { anuladoEn: null, fechaEmision: { gte: inicioSerie, lte: fin } },
+        select: { fechaEmision: true, monto: true },
+      }),
+      this.prisma.cobro.findMany({
+        where: { anuladoEn: null, fecha: { gte: inicioSerie, lte: fin } },
+        select: { fecha: true, importe: true },
+      }),
     ]);
 
     return {
+      meses: periodos.map((actual) => ({
+        periodo: actual,
+        facturado: sumarMontos(
+          ingresosSerie.filter(({ fechaEmision }) => aFechaIso(fechaEmision).startsWith(actual)).map(({ monto }) => Number(monto)),
+        ),
+        cobrado: sumarMontos(
+          cobrosSerie.filter(({ fecha }) => aFechaIso(fecha).startsWith(actual)).map(({ importe }) => Number(importe)),
+        ),
+      })),
       periodo,
       facturadoMes: Number(facturado._sum.monto ?? 0),
       cobradoMes: Number(cobrado._sum.importe ?? 0),
