@@ -339,7 +339,7 @@ export function CargadorArchivos({
           {arrastrando ? 'Suelte los archivos para subirlos' : 'Arrastre archivos aquí o haga clic para elegirlos'}
         </span>
         <span id={`${id}-ayuda`} className="text-xs text-apagado">
-          {ayuda ?? `PDF, Word, Excel, PowerPoint, CSV, TXT, imágenes o ZIP · hasta ${String(TAMANO_MAXIMO_SUBIDA_MB)} MB cada uno · máximo ${String(maximo)}`}
+          {ayuda ?? `PDF, Word, Excel, PowerPoint, CSV, TXT, imágenes, ZIP o respaldos .back de DSCOM · hasta ${String(TAMANO_MAXIMO_SUBIDA_MB)} MB cada uno · máximo ${String(maximo)}`}
         </span>
       </div>
 
