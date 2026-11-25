@@ -505,6 +505,7 @@ export const esquemaIndicadoresFinancieros = z.object({
   porCobrar: z.number(),
   vencido: z.number(),
   clientesMorosos: z.number().int().nonnegative(),
+  meses: z.array(z.object({ periodo: z.string(), facturado: z.number(), cobrado: z.number() })),
 });
 export type IndicadoresFinancieros = z.infer<typeof esquemaIndicadoresFinancieros>;
 
