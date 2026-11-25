@@ -16,7 +16,19 @@ export const esquemaUsuarioDetalle = esquemaUsuarioResumen.extend({
   creadoEn: z.iso.datetime(),
   sesiones: z.array(esquemaSesionResumen),
   tareasAbiertas: z.number().int().nonnegative(),
+  trabajadorId: z.uuid().nullable(),
 });
+
+export const esquemaEdicionUsuario = z.object({
+  nombre: z.string().trim().min(3, 'Escriba el nombre completo.').max(150, 'Máximo 150 caracteres.'),
+  correo: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Escriba un correo válido.').max(150, 'Máximo 150 caracteres.')),
+});
+
+export type EdicionUsuario = z.infer<typeof esquemaEdicionUsuario>;
 
 export const esquemaDesactivacionUsuario = z.object({
   motivo: z.string().trim().min(5).max(500),
