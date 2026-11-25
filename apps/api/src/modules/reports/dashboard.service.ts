@@ -5,7 +5,7 @@ import type { UsuarioAutenticado } from '../../common/auth/authenticated-request
 import { aFechaDb, fechaHoyEnLima } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 import { aResumenTarea, INCLUSION_RESUMEN_TAREA } from '../tasks/task-mappers';
-import { calcularConteo } from './indicators';
+import { calcularConteo, distribucionAbiertas, granularidadActividad, serieActividad } from './indicators';
 import { DatosReportesService } from './report-data.service';
 
 const MAXIMO_ALERTAS = 10;
@@ -42,6 +42,9 @@ export class TableroService {
     return {
       desde: filtro.desde,
       hasta: filtro.hasta,
+      granularidad: granularidadActividad(periodo),
+      actividad: serieActividad(datos.tareas, periodo),
+      abiertas: distribucionAbiertas(datos.tareas, hoy),
       equipo: { ...calcularConteo(datos.tareas, datos.rondas, datos.minutos, periodo, hoy), porRevisar },
       clientes,
       trabajadoresActivos,
