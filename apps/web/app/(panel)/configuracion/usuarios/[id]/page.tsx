@@ -17,10 +17,12 @@ import {
   activarUsuario,
   asignarRoles,
   desactivarUsuario,
+  editarUsuario,
   restablecerContrasena,
   restablecerMfa,
   revocarSesiones,
 } from '../actions';
+import { FormularioCuenta } from './account-form';
 import { FormularioRestablecerContrasena } from './password-reset-form';
 import { FormularioRolesUsuario } from './roles-form';
 
@@ -78,6 +80,16 @@ export default async function PaginaUsuario({ params }: PropiedadesPaginaUsuario
         acciones={<EstadoUsuario usuario={datos} />}
       />
       <div className="grid gap-6 lg:grid-cols-2">
+        {puedeGestionar ? (
+          <Tarjeta titulo="Datos de la cuenta" descripcion="Nombre con el que aparece en el sistema y correo con el que ingresa.">
+            <FormularioCuenta
+              accion={editarUsuario.bind(null, datos.id)}
+              nombre={datos.nombre}
+              correo={datos.correo}
+              trabajadorId={datos.trabajadorId}
+            />
+          </Tarjeta>
+        ) : null}
         <Tarjeta titulo="Roles" descripcion="Determinan los permisos y el alcance del usuario.">
           {puedeGestionar && roles?.ok === true ? (
             <FormularioRolesUsuario
