@@ -4134,6 +4134,34 @@ El detalle de la tarea pasó de ser un conjunto de formularios a un espacio de t
 
 **Verificación por la API** en el entorno de prueba, recorriendo una tarea con dos pasos: la barra mostró a la responsable «Confirme que recibió la tarea», «Empiece el trabajo», los pasos faltantes y «Todo listo para entregar», y al gerente «Esperando que… confirme», «Revise el trabajo entregado» y «El trabajo fue aprobado». Un avance ligado a un paso lo marcó como hecho; un paso de otra tarea se rechazó. Aprobar con un paso marcado se rechazó; observar un paso lo reabrió con «Observado en la ronda 1» y el aviso dijo «1 paso reabierto». Corregido, reenviado, aprobado y finalizado, el historial mostró recepción, pasos, ambas rondas y la barra «Tarea finalizada». Las páginas se generaron sin errores. La interfaz la revisa el usuario.
 
+### 12.23 Edición de usuarios, Tareas por bandejas e Inicio con gráficos
+
+Pedidos de Gerencia: poder editar al usuario, una página de Tareas que se entienda y un Inicio con gráficos de barras interactivos y cuadros en lugar de muchas tarjetas.
+
+**Editar usuario** (Configuración → Usuarios → usuario → «Datos de la cuenta», permiso `usuario:gestionar`):
+- Correo de acceso: se edita siempre; se guarda en minúsculas y no puede repetirse.
+- Nombre: se edita aquí solo si la cuenta no tiene ficha de personal. Si la tiene, el nombre se cambia en la ficha (que ya lo sincroniza) y el formulario lleva a ella.
+- API `PUT /usuarios/:id`, con auditoría del antes y el después. El detalle del usuario trae `trabajadorId`.
+
+**Tareas:**
+- Bandejas arriba, con su cantidad: Mis tareas (responsable o colaborador), Atrasadas, Por confirmar, En revisión, Todas abiertas y Cerradas. Sin bandeja elegida se muestran las abiertas.
+- Una sola fila con la búsqueda y el cambio de vista (lista, tablero o calendario). Prioridad, responsable y cliente quedan plegados en «Más filtros»; los filtros activos aparecen como etiquetas que se quitan con un toque.
+- La lista agrupa por plazo (Atrasadas, Hoy, Próximos 7 días, Más adelante, Cerradas), con un punto de semáforo, el plazo dicho en palabras («Venció hace 5 días», «Vence mañana a las 12:00»), el responsable, el avance, la prioridad y el estado. El mismo diseño se usa en «Por revisar» y en el historial del trabajador.
+- API: `GET /tareas/bandejas` (conteos dentro de lo que el usuario puede ver) y los filtros `mias=si` y `porConfirmar=si` en `GET /tareas`.
+
+**Inicio:**
+- Una franja con las cifras clave: abiertas, atrasadas, cumplimiento, por revisar, tiempo registrado y clientes activos.
+- Gráficos propios (sin bibliotecas externas), interactivos al pasar el cursor o con el teclado, con animación de crecimiento y botón «Ver cuadro»:
+  - Actividad del periodo: columnas de asignadas y terminadas por día (hasta 31 días), por semana (hasta 6 meses) o por mes.
+  - Tareas abiertas: barra segmentada a tiempo / por vencer / vencidas y cuadro por estado.
+  - Carga del equipo: barras horizontales por trabajador (al día y atrasadas) con su cumplimiento.
+  - Facturado y cobrado de los últimos seis meses, junto al cuadro de finanzas del mes.
+- Cuadros: «Atención inmediata» (atrasadas, urgentes sin iniciar y por revisar en pestañas), «Pendientes por módulo» (obligaciones, documentos y proyectos), próximos vencimientos tributarios y proyectos con dificultades.
+- Colores de las series: azul `#1f5bb0` y dorado `#d9a400`, validados para daltonismo. El dorado tiene poco contraste sobre blanco, por eso los valores también están en la información emergente y en «Ver cuadro». Los colores de estado (verde, dorado y rojo) se usan solo para estados y siempre van con su etiqueta.
+- API: el tablero trae `granularidad`, `actividad` y `abiertas`, y los indicadores financieros traen `meses`.
+
+**Verificación por la API** en el entorno de prueba: la edición de un usuario sin ficha cambió nombre y correo, y el ingreso funcionó con el correo nuevo; un correo repetido o mal escrito se rechazó, y un usuario sin permiso recibió 403. El tablero de noviembre devolvió 30 días y el de tres meses, 14 semanas; las abiertas se repartieron en 2 a tiempo, 1 por vencer y 1 vencida, y finanzas trajo seis meses. Las bandejas contaron distinto para el gerente y para la responsable, y los filtros nuevos devolvieron lo esperado. Inicio, Tareas en sus tres vistas, el detalle de usuario y «Por revisar» se generaron sin errores. La interfaz la revisa el usuario.
+
 ---
 
 ## Licencia y titularidad
