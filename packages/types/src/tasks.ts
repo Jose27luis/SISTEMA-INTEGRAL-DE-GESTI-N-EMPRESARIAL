@@ -321,10 +321,16 @@ export const esquemaTareaDetalle = esquemaTareaResumen.extend({
 });
 
 export const esquemaAvanceEntrada = z.object({
-  actividad: z.string().trim().min(3, 'Indique la actividad realizada.').max(200),
-  descripcion: z.string().trim().min(3, 'Describa el trabajo realizado.').max(5000),
+  actividad: z
+    .string()
+    .trim()
+    .max(200, 'Máximo 200 caracteres.')
+    .transform((valor) => (valor === '' ? null : valor))
+    .nullable()
+    .default(null),
+  descripcion: z.string().trim().max(5000, 'Máximo 5000 caracteres.').default(''),
   porcentaje: z.coerce.number().int('Use un número entero.').min(0).max(100, 'Máximo 100 %.'),
-  minutosDedicados: z.coerce.number().int('Use minutos enteros.').min(0).max(1440, 'Máximo 1440 minutos.'),
+  minutosDedicados: z.coerce.number().int('Use minutos enteros.').min(0).max(1440, 'Máximo 1440 minutos.').default(0),
   dificultades: textoOpcional(2000),
   observaciones: textoOpcional(2000),
   proximoPaso: textoOpcional(1000),
