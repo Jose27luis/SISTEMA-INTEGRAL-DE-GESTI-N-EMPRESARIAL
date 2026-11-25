@@ -180,11 +180,27 @@ export class RevisionTareasService {
 
     const tarea = await this.prisma.tarea.findUniqueOrThrow({
       where: { id },
-      select: { codigo: true, titulo: true, _count: { select: { rondas: true } } },
+      select: { codigo: true, titulo: true, _count: { select: { rondas: true } }, items: { select: { id: true } } },
     });
     const aprobada = entrada.decision === 'APROBADA';
+    const observados = [...new Set(entrada.itemsObservados)];
+    const propios = new Set(tarea.items.map(({ id: itemId }) => itemId));
+
+    if (observados.some((itemId) => !propios.has(itemId))) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'itemsObservados', mensaje: 'Uno de los pasos observados no pertenece a esta tarea.' }],
+      });
+    }
 
     const notificados = await this.prisma.$transaction(async (tx) => {
+      if (!aprobada && observados.length > 0) {
+        await tx.itemVerificacion.updateMany({
+          where: { id: { in: observados }, tareaId: id },
+          data: { completadoEn: null, completadoPorId: null },
+        });
+      }
+
       await this.gestion.cambiarEstado(
         id,
         aprobada ? 'APROBAR' : 'OBSERVAR',
@@ -201,6 +217,7 @@ export class RevisionTareasService {
           revisorId: usuario.usuarioId,
           decision: entrada.decision,
           comentario: entrada.comentario,
+          itemsObservados: aprobada ? [] : observados,
         },
       });
 
@@ -209,7 +226,11 @@ export class RevisionTareasService {
           destinatarios: [...ejecutores(participacion), participacion.asignadoPorId],
           tipo: aprobada ? 'TRABAJO_APROBADO' : 'TRABAJO_OBSERVADO',
           titulo: aprobada ? `Trabajo aprobado: ${tarea.titulo}` : `Trabajo observado: ${tarea.titulo}`,
-          mensaje: `${tarea.codigo} · Ronda ${String(tarea._count.rondas + 1)}${entrada.comentario === null ? '' : ` · ${entrada.comentario.slice(0, 160)}`}`,
+          mensaje: `${tarea.codigo} · Ronda ${String(tarea._count.rondas + 1)}${
+            observados.length === 0 || aprobada
+              ? ''
+              : ` · ${String(observados.length)} ${observados.length === 1 ? 'paso reabierto' : 'pasos reabiertos'}`
+          }${entrada.comentario === null ? '' : ` · ${entrada.comentario.slice(0, 160)}`}`,
           enlace: `/tareas/${id}`,
           entidad: 'tarea',
           entidadId: id,
