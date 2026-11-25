@@ -1,4 +1,13 @@
-import { type ConteoTareas, ESTADOS_CERRADOS, type EstadoTarea } from '@sige/types';
+import {
+  type ConteoTareas,
+  DIAS_POR_VENCER,
+  type DistribucionAbiertas,
+  ESTADOS_CERRADOS,
+  ESTADOS_TAREA,
+  type EstadoTarea,
+  type GRANULARIDADES_ACTIVIDAD,
+  type PuntoActividad,
+} from '@sige/types';
 
 export interface TareaIndicador {
   responsableId: string;
@@ -99,4 +108,97 @@ export function sumarConteos(conteos: readonly ConteoTareas[], cumplimiento: num
   );
 
   return { ...total, cumplimiento };
+}
+
+const MS_DIA = 86_400_000;
+
+function aDia(fecha: string): number {
+  return Math.floor(Date.parse(`${fecha}T00:00:00Z`) / MS_DIA);
+}
+
+function aFecha(dia: number): string {
+  return new Date(dia * MS_DIA).toISOString().slice(0, 10);
+}
+
+export function granularidadActividad(periodo: Periodo): (typeof GRANULARIDADES_ACTIVIDAD)[number] {
+  const dias = aDia(periodo.hasta) - aDia(periodo.desde) + 1;
+  return dias <= 31 ? 'DIA' : dias <= 182 ? 'SEMANA' : 'MES';
+}
+
+export function serieActividad(tareas: readonly TareaIndicador[], periodo: Periodo): PuntoActividad[] {
+  const granularidad = granularidadActividad(periodo);
+  const tramos: PuntoActividad[] = [];
+  let inicio = aDia(periodo.desde);
+  const final = aDia(periodo.hasta);
+
+  while (inicio <= final) {
+    let fin: number;
+
+    if (granularidad === 'DIA') {
+      fin = inicio;
+    } else if (granularidad === 'SEMANA') {
+      const diaSemana = (new Date(inicio * MS_DIA).getUTCDay() + 6) % 7;
+      fin = inicio + (6 - diaSemana);
+    } else {
+      const fecha = new Date(inicio * MS_DIA);
+      fin = Math.floor(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth() + 1, 0) / MS_DIA);
+    }
+
+    tramos.push({ desde: aFecha(inicio), hasta: aFecha(Math.min(fin, final)), asignadas: 0, terminadas: 0 });
+    inicio = Math.min(fin, final) + 1;
+  }
+
+  const ubicar = (fecha: string): PuntoActividad | undefined =>
+    fecha < periodo.desde || fecha > periodo.hasta ? undefined : tramos.find(({ desde, hasta }) => fecha >= desde && fecha <= hasta);
+
+  for (const tarea of tareas) {
+    const creada = ubicar(tarea.creadaEl);
+
+    if (creada !== undefined) {
+      creada.asignadas += 1;
+    }
+
+    if (tarea.completadaEl !== null) {
+      const completada = ubicar(tarea.completadaEl);
+
+      if (completada !== undefined) {
+        completada.terminadas += 1;
+      }
+    }
+  }
+
+  return tramos;
+}
+
+export function distribucionAbiertas(tareas: readonly TareaIndicador[], hoy: string): DistribucionAbiertas {
+  const porEstado = new Map<EstadoTarea, number>();
+  let aTiempo = 0;
+  let porVencer = 0;
+  let vencidas = 0;
+
+  for (const tarea of tareas) {
+    if (ESTADOS_CERRADOS.includes(tarea.estado)) {
+      continue;
+    }
+
+    porEstado.set(tarea.estado, (porEstado.get(tarea.estado) ?? 0) + 1);
+
+    if (tarea.fechaLimite < hoy) {
+      vencidas += 1;
+    } else if (aDia(tarea.fechaLimite) - aDia(hoy) <= DIAS_POR_VENCER) {
+      porVencer += 1;
+    } else {
+      aTiempo += 1;
+    }
+  }
+
+  return {
+    aTiempo,
+    porVencer,
+    vencidas,
+    porEstado: ESTADOS_TAREA.filter((estado) => porEstado.has(estado)).map((estado) => ({
+      estado,
+      cantidad: porEstado.get(estado) ?? 0,
+    })),
+  };
 }
