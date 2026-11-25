@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import type { RestablecimientoContrasena, UsuarioDetalle } from '@sige/types';
+import type { EdicionUsuario, RestablecimientoContrasena, UsuarioDetalle } from '@sige/types';
 import { aFechaDb, fechaHoyEnLima } from '../../common/dates';
+import { esViolacionDeUnicidad } from '../../common/prisma-errors';
 import { PrismaService } from '../../prisma/prisma.service';
 import { HashContrasenas } from '../security/password-hasher.service';
 import { CODIGO_ROL_GERENCIA } from '../access-control/effective-permissions.service';
@@ -84,6 +85,50 @@ export class GestionUsuariosService {
         tx,
       );
     });
+
+    return this.consulta.obtener(usuarioId);
+  }
+
+  async editar(usuarioId: string, entrada: EdicionUsuario, actor: ActorAuditoria): Promise<UsuarioDetalle> {
+    const anterior = await this.consulta.obtener(usuarioId);
+
+    if (anterior.trabajadorId !== null && entrada.nombre !== anterior.nombre) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'nombre', mensaje: 'Este usuario tiene ficha de personal: el nombre se cambia desde su ficha.' }],
+      });
+    }
+
+    if (entrada.nombre === anterior.nombre && entrada.correo === anterior.correo.toLowerCase()) {
+      return anterior;
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.usuario.update({ where: { id: usuarioId }, data: { nombre: entrada.nombre, correo: entrada.correo } });
+
+        await this.auditoria.registrar(
+          {
+            actor,
+            accion: 'MODIFICAR',
+            entidad: 'usuario',
+            entidadId: usuarioId,
+            antes: { nombre: anterior.nombre, correo: anterior.correo },
+            despues: { nombre: entrada.nombre, correo: entrada.correo },
+          },
+          tx,
+        );
+      });
+    } catch (error) {
+      if (esViolacionDeUnicidad(error)) {
+        throw new ConflictException({
+          mensaje: 'Revise los datos ingresados.',
+          errores: [{ campo: 'correo', mensaje: 'Ese correo ya lo usa otra cuenta.' }],
+        });
+      }
+
+      throw error;
+    }
 
     return this.consulta.obtener(usuarioId);
   }
