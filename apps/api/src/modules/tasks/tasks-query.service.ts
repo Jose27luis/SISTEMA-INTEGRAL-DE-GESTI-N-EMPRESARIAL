@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   accionDeEnvio,
+  type BandejasTareas,
   type CargaEquipo,
   type CargaPersona,
   DIAS_CALENDARIO_CARGA,
@@ -47,12 +48,47 @@ function filtroEstado(estado: FiltroTareas['estado']): Prisma.TareaWhereInput {
   return { estado };
 }
 
+function condicionAtrasadas(hoy: string): Prisma.TareaWhereInput {
+  return {
+    estado: { notIn: [...ESTADOS_CERRADOS] },
+    OR: [
+      { fechaLimite: { lt: aFechaDb(hoy) } },
+      { fechaLimite: aFechaDb(hoy), horaLimite: { lt: horaEnLima(new Date()) } },
+    ],
+  };
+}
+
+function condicionMias(usuarioId: string): Prisma.TareaWhereInput {
+  return {
+    OR: [{ responsableId: usuarioId }, { colaboradores: { some: { usuarioId, retiradoEn: null } } }],
+  };
+}
+
+const CONDICION_POR_CONFIRMAR: Prisma.TareaWhereInput = { seguimientoEstricto: true, estado: 'PENDIENTE', recibidaEn: null };
+
 @Injectable()
 export class ConsultaTareasService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly acceso: AccesoTareasService,
   ) {}
+
+  async bandejas(usuario: UsuarioAutenticado): Promise<BandejasTareas> {
+    const hoy = fechaHoyEnLima();
+    const visibles = this.acceso.filtroVisible(usuario);
+    const abiertas: Prisma.TareaWhereInput = { estado: { notIn: [...ESTADOS_CERRADOS] } };
+    const contar = (donde: Prisma.TareaWhereInput): Promise<number> => this.prisma.tarea.count({ where: { AND: [visibles, donde] } });
+    const [mias, atrasadas, porConfirmar, enRevision, totalAbiertas, cerradas] = await Promise.all([
+      contar({ AND: [abiertas, condicionMias(usuario.usuarioId)] }),
+      contar(condicionAtrasadas(hoy)),
+      contar(CONDICION_POR_CONFIRMAR),
+      contar({ estado: 'EN_REVISION' }),
+      contar(abiertas),
+      contar({ estado: { in: [...ESTADOS_CERRADOS] } }),
+    ]);
+
+    return { mias, atrasadas, porConfirmar, enRevision, abiertas: totalAbiertas, cerradas };
+  }
 
   async listar(filtro: FiltroTareas, usuario: UsuarioAutenticado): Promise<PaginaTareas> {
     const hoy = fechaHoyEnLima();
@@ -88,13 +124,15 @@ export class ConsultaTareasService {
     }
 
     if (filtro.atrasadas !== undefined) {
-      condiciones.push({
-        estado: { notIn: [...ESTADOS_CERRADOS] },
-        OR: [
-          { fechaLimite: { lt: aFechaDb(hoy) } },
-          { fechaLimite: aFechaDb(hoy), horaLimite: { lt: horaEnLima(new Date()) } },
-        ],
-      });
+      condiciones.push(condicionAtrasadas(hoy));
+    }
+
+    if (filtro.mias !== undefined) {
+      condiciones.push(condicionMias(usuario.usuarioId));
+    }
+
+    if (filtro.porConfirmar !== undefined) {
+      condiciones.push(CONDICION_POR_CONFIRMAR);
     }
 
     if (filtro.desde !== undefined) {
