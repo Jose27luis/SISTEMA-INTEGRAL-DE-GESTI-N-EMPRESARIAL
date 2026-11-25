@@ -21,6 +21,25 @@ export function formatearPlazo(fecha: string, hora: string | null): string {
   return hora === null ? formatearFecha(fecha) : `${formatearFecha(fecha)} a las ${hora}`;
 }
 
+export function describirPlazo(fecha: string, hora: string | null, hoy: string, atrasada: boolean): string {
+  const dias = Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 86_400_000);
+  const aLas = hora === null ? '' : ` a las ${hora}`;
+
+  if (dias < 0) {
+    return `Venció hace ${String(-dias)} ${dias === -1 ? 'día' : 'días'}`;
+  }
+
+  if (dias === 0) {
+    return atrasada ? `Venció hoy${aLas}` : `Vence hoy${aLas}`;
+  }
+
+  if (dias === 1) {
+    return `Vence mañana${aLas}`;
+  }
+
+  return dias <= 6 ? `Vence en ${String(dias)} días` : `Vence el ${formatearFecha(fecha)}`;
+}
+
 const FORMATO_FECHA_LIMA = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Lima',
   year: 'numeric',
