@@ -10,6 +10,26 @@
   --animate-latido: sige-latido 2400ms ease-in-out infinite;
   --animate-brillo: sige-brillo 2200ms linear infinite;
   --animate-chispa: sige-chispa 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-crecer: sige-crecer 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-crecer-x: sige-crecer-x 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes sige-crecer {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes sige-crecer-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
 
   @keyframes sige-pop {
     0% {
