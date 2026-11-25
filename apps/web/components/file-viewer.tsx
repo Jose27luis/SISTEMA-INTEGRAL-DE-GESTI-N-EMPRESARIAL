@@ -224,7 +224,17 @@ function Mensaje({ icono, titulo, detalle }: { icono: ReactNode; titulo: string;
   );
 }
 
-export function VisorArchivo({ id, nombre, alCerrar }: { id: string; nombre: string; alCerrar: () => void }): ReactNode {
+export function VisorArchivo({
+  id,
+  nombre,
+  alCerrar,
+  incrustado = false,
+}: {
+  id: string;
+  nombre: string;
+  alCerrar?: () => void;
+  incrustado?: boolean;
+}): ReactNode {
   const [info, setInfo] = useState<InfoArchivo | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [modo, setModo] = useState<'tabla' | 'pdf'>('tabla');
@@ -273,6 +283,10 @@ export function VisorArchivo({ id, nombre, alCerrar }: { id: string; nombre: str
   }, [id]);
 
   useEffect(() => {
+    if (incrustado) {
+      return;
+    }
+
     const anterior = document.activeElement as HTMLElement | null;
     const desborde = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -280,7 +294,7 @@ export function VisorArchivo({ id, nombre, alCerrar }: { id: string; nombre: str
 
     const tecla = (evento: KeyboardEvent): void => {
       if (evento.key === 'Escape') {
-        alCerrarActual.current();
+        alCerrarActual.current?.();
       }
     };
 
@@ -290,7 +304,7 @@ export function VisorArchivo({ id, nombre, alCerrar }: { id: string; nombre: str
       document.body.style.overflow = desborde;
       anterior?.focus();
     };
-  }, []);
+  }, [incrustado]);
 
   const estilo = estiloArchivo(nombre);
   const preparando = info !== null && (info.vistaPdf === 'PENDIENTE' || info.vistaPdf === 'PROCESANDO');
@@ -327,12 +341,16 @@ export function VisorArchivo({ id, nombre, alCerrar }: { id: string; nombre: str
     );
   }
 
-  return createPortal(
+  const marco = (
     <div
-      role="dialog"
-      aria-modal="true"
+      role={incrustado ? 'region' : 'dialog'}
+      aria-modal={incrustado ? undefined : true}
       aria-label={`Vista de ${nombre}`}
-      className="fixed inset-0 z-[70] flex flex-col bg-marino-profundo/95 backdrop-blur-sm"
+      className={
+        incrustado
+          ? 'flex h-full min-h-[28rem] flex-col overflow-hidden rounded-lg bg-marino-profundo'
+          : 'fixed inset-0 z-[70] flex flex-col bg-marino-profundo/95 backdrop-blur-sm'
+      }
     >
       <header className="flex items-center gap-3 border-b border-white/10 px-3 py-2.5 text-white sm:px-5">
         <IconoArchivo nombre={nombre} />
@@ -387,20 +405,23 @@ export function VisorArchivo({ id, nombre, alCerrar }: { id: string; nombre: str
           <Download aria-hidden="true" className="size-4" />
           <span className="hidden sm:inline">Descargar</span>
         </a>
-        <button
-          ref={cerrar}
-          type="button"
-          onClick={alCerrar}
-          aria-label="Cerrar"
-          className="inline-flex size-9 items-center justify-center rounded-md text-white/85 hover:bg-white/10"
-        >
-          <X aria-hidden="true" className="size-5" />
-        </button>
+        {alCerrar === undefined ? null : (
+          <button
+            ref={cerrar}
+            type="button"
+            onClick={alCerrar}
+            aria-label="Cerrar"
+            className="inline-flex size-9 items-center justify-center rounded-md text-white/85 hover:bg-white/10"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col">{contenido}</div>
-    </div>,
-    document.body,
+    </div>
   );
+
+  return incrustado ? marco : createPortal(marco, document.body);
 }
 
 export function ArchivoAdjunto({
