@@ -16,8 +16,18 @@ const textoOpcional = (maximo: number) =>
     .nullable();
 
 export const esquemaFichaTrabajador = z.object({
-  nombres: z.string().trim().min(2, 'Ingrese los nombres.').max(80),
-  apellidos: z.string().trim().min(2, 'Ingrese los apellidos.').max(80),
+  nombres: z
+    .string()
+    .trim()
+    .min(2, 'Ingrese los nombres.')
+    .max(80)
+    .transform((valor) => valor.toLocaleUpperCase('es')),
+  apellidos: z
+    .string()
+    .trim()
+    .min(2, 'Ingrese los apellidos.')
+    .max(80)
+    .transform((valor) => valor.toLocaleUpperCase('es')),
   dni: z.string().trim().refine(esDniValido, 'El DNI debe tener 8 dígitos.'),
   cargoId: z.uuid('Seleccione un cargo.'),
   areaId: z.uuid('Seleccione un área.'),
