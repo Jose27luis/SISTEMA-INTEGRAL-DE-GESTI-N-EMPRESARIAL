@@ -4226,6 +4226,19 @@ Cada tipo admite una descripción de lo que se espera. Reemplaza al antiguo «Re
 
 **Verificación por la API** en el entorno de prueba: una tarea «solo confirmar» pasó de recibida a finalizada al 100 % con «Hecho». Un dato sin nombre se rechazó al crear. En una tarea con los cinco tipos y revisión, «Hecho» antes de tiempo listó los 5 faltantes; se rechazaron una nota corta, un enlace `javascript:`, un dato vacío, una foto que no era imagen y el intento de cumplirla por quien no la ejecuta; cumplidas las cinco, «Hecho» la envió a revisión y el revisor pudo abrir el archivo. Las páginas se generaron sin errores. La interfaz la revisa el usuario.
 
+### 12.28 Cambio directo de la fecha límite
+
+Pedido de Gerencia (27/11/2026): poder editar la fecha límite. Cambia la regla de §12.18, donde la fecha límite de las tareas con seguimiento estricto solo cambiaba con una prórroga aprobada.
+
+- **Quién:** quien asignó la tarea o Gerencia, mientras esté abierta. El responsable y los colaboradores siguen pidiendo prórroga.
+- **Dónde:** en «Editar» (fecha y hora límite editables, con «Motivo del cambio de plazo» opcional) o en la tarjeta «Plazo» del detalle con «Cambiar fecha límite».
+- **Reglas:** la nueva fecha no puede ser anterior a hoy ni al inicio de la tarea, y debe ser distinta de la actual. Se puede adelantar o atrasar.
+- **Registro:** cada cambio queda en la tabla `cambios_plazo_tarea` (fecha y hora anterior y nueva, motivo, quién y cuándo), en la tarjeta «Plazo», en el historial de la tarea y en la auditoría. El responsable y los colaboradores reciben el aviso «Nuevo plazo» con la fecha anterior y la nueva.
+- Una prórroga pendiente sigue pendiente aunque se cambie el plazo directamente; quien asignó la resuelve como antes.
+- **Datos y API:** migración `20261208120000_cambios_de_plazo`; `POST /tareas/:id/plazo` (permiso `tarea:crear`) y `motivoPlazo` en `PUT /tareas/:id`.
+
+**Verificación por la API** en el entorno de prueba: el gerente vio «Cambiar fecha límite» y la responsable no; adelantar del 10/12 al 05/12 a las 12:00 con motivo quedó registrado y avisado; se rechazaron la misma fecha, una fecha pasada y el intento de la responsable; editar la fecha desde «Editar» registró el segundo cambio, y editar solo el título no registró ninguno.
+
 ---
 
 ## Licencia y titularidad
