@@ -21,7 +21,7 @@ import { AccesoTareasService } from './task-access.service';
 import { SubidasService } from '../uploads/uploads.service';
 import { generarCodigoTarea } from './task-code';
 
-type DatosTarea = Omit<TareaEntrada, 'subidaIds'>;
+type DatosTarea = Omit<TareaEntrada, 'subidaIds' | 'confirmaciones'>;
 
 function datosTarea(entrada: DatosTarea): {
   titulo: string;
@@ -186,6 +186,12 @@ export class GestionTareasService {
     if (archivoIds.length > 0) {
       await tx.adjuntoTarea.createMany({
         data: archivoIds.map((archivoId) => ({ tareaId: tarea.id, archivoId, agregadoPorId: usuario.usuarioId })),
+      });
+    }
+
+    if (entrada.confirmaciones.length > 0) {
+      await tx.confirmacionTarea.createMany({
+        data: entrada.confirmaciones.map(({ tipo, etiqueta }, orden) => ({ tareaId: tarea.id, tipo, etiqueta, orden })),
       });
     }
 
