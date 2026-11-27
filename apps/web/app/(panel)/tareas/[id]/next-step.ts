@@ -1,11 +1,12 @@
-import type { TareaDetalle } from '@sige/types';
+import { type TareaDetalle, tituloDeConfirmacion } from '@sige/types';
 
 export type ClavePaso =
   | 'acusar'
   | 'iniciar'
   | 'avanzar'
   | 'completar-lista'
-  | 'enviar'
+  | 'confirmar'
+  | 'hecho'
   | 'corregir'
   | 'revisar'
   | 'finalizar'
@@ -87,7 +88,7 @@ export function siguientePaso(tarea: TareaDetalle): SiguientePaso {
     };
   }
 
-  if (tarea.estado === 'OBSERVADA' && acciones.registrarAvance) {
+  if (tarea.estado === 'OBSERVADA' && acciones.registrarAvance && observados.length > 0) {
     const ronda = tarea.rondas[0];
 
     return {
@@ -100,19 +101,21 @@ export function siguientePaso(tarea: TareaDetalle): SiguientePaso {
     };
   }
 
-  if (acciones.enviar) {
-    const faltan = seguimiento.requisitosEnvio.filter(({ cumplido }) => !cumplido);
+  if (acciones.marcarHecha) {
+    return {
+      clave: 'hecho',
+      titulo: tarea.estado === 'OBSERVADA' || tarea.estado === 'CORREGIDA' ? 'Corrección lista: márquela como hecha' : 'Todo listo: márquela como hecha',
+      detalle: tarea.requiereAprobacion
+        ? `Al pulsar «Hecho» pasa a revisión de ${tarea.revisor?.nombre ?? 'el revisor'}.`
+        : 'Al pulsar «Hecho» la tarea queda terminada.',
+      boton: 'Hecho',
+      destino: null,
+      tono: 'accion',
+    };
+  }
 
-    if (faltan.length === 0) {
-      return {
-        clave: 'enviar',
-        titulo: tarea.estado === 'CORREGIDA' ? 'Corrección lista para reenviar' : 'Todo listo para entregar',
-        detalle: tarea.requiereAprobacion ? 'Envíela a revisión para que la apruebe el revisor.' : 'Márquela como terminada.',
-        boton: tarea.requiereAprobacion ? 'Enviar a revisión' : 'Terminar tarea',
-        destino: 'enviar',
-        tono: 'accion',
-      };
-    }
+  if (acciones.registrarAvance) {
+    const porConfirmar = tarea.confirmaciones.filter(({ cumplida }) => !cumplida);
 
     if (pendientes.length > 0) {
       return {
@@ -121,33 +124,33 @@ export function siguientePaso(tarea: TareaDetalle): SiguientePaso {
         detalle: `Siguiente: «${pendientes[0]?.texto ?? ''}». Márquelo o complételo con evidencia.`,
         boton: 'Ir a la lista',
         destino: 'lista',
-        tono: 'accion',
+        tono: seguimiento.sinReporte ? 'alerta' : 'accion',
+      };
+    }
+
+    if (porConfirmar.length > 0) {
+      const primera = porConfirmar[0];
+
+      return {
+        clave: 'confirmar',
+        titulo: `Falta la confirmación: ${primera === undefined ? '' : tituloDeConfirmacion(primera)}`,
+        detalle:
+          porConfirmar.length === 1
+            ? 'Con eso podrá marcar la tarea como hecha.'
+            : `Y ${plural(porConfirmar.length - 1, 'confirmación más', 'confirmaciones más')}. Luego podrá marcarla como hecha.`,
+        boton: 'Ir a la confirmación',
+        destino: 'confirmacion',
+        tono: seguimiento.sinReporte ? 'alerta' : 'accion',
       };
     }
 
     return {
       clave: 'avanzar',
-      titulo: 'Registre el avance hasta el 100 %',
-      detalle: faltan.map(({ texto }) => texto).join(' · '),
+      titulo: 'Falta adjuntar la evidencia',
+      detalle: tarea.evidenciaRequerida ?? 'Registre un avance con los archivos de respaldo.',
       boton: 'Registrar avance',
       destino: 'avance',
       tono: 'accion',
-    };
-  }
-
-  if (acciones.registrarAvance) {
-    return {
-      clave: pendientes.length > 0 ? 'completar-lista' : 'avanzar',
-      titulo:
-        pendientes.length > 0 ? `Siguiente paso: ${pendientes[0]?.texto ?? ''}` : `Avance actual: ${String(tarea.porcentajeAvance)} %`,
-      detalle: seguimiento.sinReporte
-        ? 'Está atrasado en reportar; registre un avance hoy.'
-        : seguimiento.limiteReporte === null
-          ? 'Registre lo que vaya haciendo.'
-          : 'Registre avances para mantener el seguimiento al día.',
-      boton: pendientes.length > 0 ? 'Ir a la lista' : 'Registrar avance',
-      destino: pendientes.length > 0 ? 'lista' : 'avance',
-      tono: seguimiento.sinReporte ? 'alerta' : 'accion',
     };
   }
 
