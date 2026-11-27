@@ -28,7 +28,7 @@ export function FormularioRegla({
   plantillas,
   clientes,
   usuarios,
-  usuarioId,
+  // usuarioId,
   fechaHoy,
 }: {
   accion: AccionFormulario;
@@ -90,7 +90,8 @@ export function FormularioRegla({
           <option value="" disabled>
             Seleccione
           </option>
-          {usuarios.filter(({ id }) => id !== usuarioId).map((usuario) => (
+          {/* {usuarios.filter(({ id }) => id !== usuarioId).map((usuario) => ( */}
+          {usuarios.map((usuario) => (
             <option key={usuario.id} value={usuario.id}>
               {usuario.nombre}
             </option>
