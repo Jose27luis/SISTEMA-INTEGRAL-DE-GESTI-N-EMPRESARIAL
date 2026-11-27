@@ -37,9 +37,12 @@ export function FormularioTarea({
 }: PropiedadesFormularioTarea): ReactNode {
   const etapaVinculada = tarea?.etapa?.id ?? etapaId;
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
-  const [responsableId, setResponsableId] = useState(tarea?.responsable.id ?? '');
+  const excluidos = new Set([usuarioId, ...(tarea === null ? [] : [tarea.asignadoPor.id])]);
+  const [responsableId, setResponsableId] = useState(
+    tarea === null || excluidos.has(tarea.responsable.id) ? '' : tarea.responsable.id,
+  );
   const [colaboradorIds, setColaboradorIds] = useState<string[]>(
-    tarea?.colaboradores.map(({ id }) => id) ?? [],
+    tarea?.colaboradores.map(({ id }) => id).filter((id) => !excluidos.has(id)) ?? [],
   );
   const [requiereAprobacion, setRequiereAprobacion] = useState(
     tarea?.requiereAprobacion ?? plantilla?.requiereAprobacion ?? false,
@@ -61,10 +64,8 @@ export function FormularioTarea({
   const valor = (campo: string, actual: string | null | undefined): string | undefined =>
     estado.valores[campo] ?? actual ?? undefined;
   const otrosUsuarios = opciones.usuarios.filter(({ id }) => id !== responsableId);
-  const candidatosResponsable = opciones.usuarios.filter(({ id }) => id !== usuarioId || tarea?.responsable.id === usuarioId);
-  const candidatosColaborador = otrosUsuarios.filter(
-    ({ id }) => id !== usuarioId || tarea?.colaboradores.some((colaborador) => colaborador.id === usuarioId) === true,
-  );
+  const candidatosResponsable = opciones.usuarios.filter(({ id }) => !excluidos.has(id));
+  const candidatosColaborador = otrosUsuarios.filter(({ id }) => !excluidos.has(id));
 
   const alternarColaborador = (id: string, marcado: boolean): void => {
     setColaboradorIds((actuales) => (marcado ? [...actuales, id] : actuales.filter((actual) => actual !== id)));
@@ -196,6 +197,11 @@ export function FormularioTarea({
 
       <fieldset className="grid gap-4">
         <legend className="mb-2 text-base font-semibold text-marino">Quién participa</legend>
+        {tarea !== null && excluidos.has(tarea.responsable.id) ? (
+          <p className="rounded-md border border-dorado bg-dorado-suave px-4 py-3 text-sm text-dorado-oscuro">
+            {tarea.responsable.nombre} asignó esta tarea o la está editando, así que no puede ser su responsable. Elija a quien la hará.
+          </p>
+        ) : null}
         <Seleccion
           id="responsableId"
           name="responsableId"
