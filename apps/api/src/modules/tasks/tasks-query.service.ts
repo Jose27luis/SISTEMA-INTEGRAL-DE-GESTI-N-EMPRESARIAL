@@ -321,6 +321,7 @@ export class ConsultaTareasService {
           orderBy: { solicitadaEn: 'desc' },
           include: { solicitadaPor: { select: { nombre: true } }, resueltaPor: { select: { nombre: true } } },
         },
+        cambiosPlazo: { orderBy: { cambiadoEn: 'desc' }, include: { cambiadoPor: { select: { nombre: true } } } },
       },
     });
 
@@ -508,7 +509,18 @@ export class ConsultaTareasService {
           resueltaEn: aIsoONulo(prorroga.resueltaEn),
           respuesta: prorroga.respuesta,
         })),
+        cambiosPlazo: tarea.cambiosPlazo.map((cambio) => ({
+          id: cambio.id,
+          fechaAnterior: aFechaIso(cambio.fechaAnterior),
+          horaAnterior: cambio.horaAnterior,
+          fechaNueva: aFechaIso(cambio.fechaNueva),
+          horaNueva: cambio.horaNueva,
+          motivo: cambio.motivo,
+          cambiadoPor: cambio.cambiadoPor.nombre,
+          cambiadoEn: aIso(cambio.cambiadoEn),
+        })),
         acciones: {
+          cambiarPlazo: abierta && gestiona,
           acusar: estadoSeguimiento.esperandoAcuse && tarea.responsableId === usuario.usuarioId,
           solicitarProrroga:
             tarea.seguimientoEstricto && abierta && ejecuta && !tarea.prorrogas.some(({ estado }) => estado === 'PENDIENTE'),
