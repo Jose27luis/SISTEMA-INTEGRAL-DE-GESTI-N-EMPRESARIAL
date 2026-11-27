@@ -11,11 +11,12 @@ import { SinAcceso } from '@/components/no-access';
 import { EncabezadoPagina } from '@/components/page-header';
 import { BarraAvance, EstadoTareaInsignia, PrioridadInsignia } from '@/components/task-badges';
 import { solicitarApi } from '@/lib/api';
-import { formatearFecha, formatearFechaHora, formatearMinutos, formatearPlazo } from '@/lib/format';
+import { fechaHoyEnLima, formatearFecha, formatearFechaHora, formatearMinutos, formatearPlazo } from '@/lib/format';
 import { obtenerPerfil, tienePermiso } from '@/lib/profile';
 import {
   acusarTarea,
   agregarItem,
+  cambiarPlazo,
   cancelarTarea,
   comentarTarea,
   cumplirConfirmacion,
@@ -31,7 +32,7 @@ import {
 import { type EvidenciaPaso, ListaVerificacion } from './checklist';
 import { FormularioComentario } from './comment-form';
 import { PanelConfirmacion } from './confirmations';
-import { FormularioProrroga, FormularioResolucionProrroga } from './extension-forms';
+import { FormularioCambioPlazo, FormularioProrroga, FormularioResolucionProrroga } from './extension-forms';
 import { siguientePaso } from './next-step';
 import { BarraSiguientePaso } from './next-step-bar';
 import { FormularioAvance } from './progress-form';
@@ -397,9 +398,44 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
             </dl>
           </Tarjeta>
 
-          {seguimiento.estricto && (seguimiento.prorrogas.length > 0 || seguimiento.acciones.solicitarProrroga) ? (
-            <Tarjeta titulo="Plazo" descripcion="La fecha límite solo cambia con una prórroga aprobada.">
+          {seguimiento.acciones.cambiarPlazo ||
+          seguimiento.cambiosPlazo.length > 0 ||
+          (seguimiento.estricto && (seguimiento.prorrogas.length > 0 || seguimiento.acciones.solicitarProrroga)) ? (
+            <Tarjeta
+              titulo="Plazo"
+              descripcion={`Vence el ${formatearPlazo(tarea.fechaLimite, tarea.horaLimite)}. ${
+                seguimiento.acciones.cambiarPlazo
+                  ? 'Puede cambiarlo directamente; el responsable recibe el aviso.'
+                  : 'Si necesita más tiempo, pida una prórroga a quien asignó la tarea.'
+              }`}
+            >
               <div className="flex flex-col gap-4">
+                {seguimiento.acciones.cambiarPlazo ? (
+                  <FormularioCambioPlazo
+                    accion={cambiarPlazo.bind(null, tarea.id)}
+                    fechaLimite={tarea.fechaLimite}
+                    horaLimite={tarea.horaLimite}
+                    hoy={fechaHoyEnLima()}
+                  />
+                ) : null}
+                {seguimiento.cambiosPlazo.length === 0 ? null : (
+                  <ol className="flex flex-col gap-3 border-t border-borde pt-4 text-sm">
+                    {seguimiento.cambiosPlazo.map((cambio) => (
+                      <li key={cambio.id} className="flex flex-col gap-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Insignia tono="info">Plazo cambiado</Insignia>
+                          <span className="text-tinta">
+                            {formatearPlazo(cambio.fechaAnterior, cambio.horaAnterior)} → {formatearPlazo(cambio.fechaNueva, cambio.horaNueva)}
+                          </span>
+                        </span>
+                        {cambio.motivo === null ? null : <span className="text-apagado">{cambio.motivo}</span>}
+                        <span className="text-xs text-apagado">
+                          {cambio.cambiadoPor} · {formatearFechaHora(cambio.cambiadoEn)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 {prorrogaPendiente === null ? null : (
                   <div className="rounded-md border border-dorado bg-dorado-suave px-4 py-3 text-sm">
                     <p className="font-semibold text-dorado-oscuro">
