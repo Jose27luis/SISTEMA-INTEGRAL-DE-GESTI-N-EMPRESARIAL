@@ -4196,6 +4196,34 @@ Pedido de Gerencia (27/11/2026): al asignar una tarea, quien la asigna no debe f
 
 **Verificación por la API** en el entorno de prueba: asignarse la tarea, ponerse de colaborador, incluirse en un lote y editar una tarea para pasársela a uno mismo respondieron 400; asignarla a otra persona con quien asigna como revisor funcionó.
 
+### 12.27 Tipos de confirmación y botón «Hecho»
+
+Pedido de Gerencia (27/11/2026): al asignar, elegir cómo demuestra el responsable que terminó. A veces basta con confirmar; otras hace falta un archivo u otro respaldo.
+
+**Al asignar** («Nueva tarea», paso 4 «Cómo se confirma que está hecha»). Se marcan ninguna, una o varias:
+
+| Tipo | Qué debe hacer el responsable |
+|---|---|
+| Solo confirmar | Nada más: es lo que queda cuando no se marca ningún tipo. |
+| Subir archivo | Adjuntar un archivo (Word, Excel, PDF, respaldo `.back` u otro admitido). |
+| Foto o captura | Subir una imagen PNG, JPG o WEBP. |
+| Nota escrita | Escribir qué hizo o el resultado (mínimo 5 caracteres). |
+| Dato o número | Ingresar un dato que quien asigna nombra, como «N° de constancia». El nombre es obligatorio. |
+| Enlace | Pegar una dirección que empiece con `http://` o `https://`. |
+
+Cada tipo admite una descripción de lo que se espera. Reemplaza al antiguo «Requiere evidencia»: las plantillas y las tareas duplicadas que lo tenían se convierten en «Subir archivo».
+
+**Para el responsable.** El detalle muestra la tarjeta «Confirmación» con cada requisito y su campo; se guardan uno por uno y se pueden cambiar mientras la tarea siga abierta. El botón **«Hecho»** (en esa tarjeta y en la barra del siguiente paso) se habilita cuando están cumplidas todas las confirmaciones y la lista de verificación. Con un toque marca el avance al 100 %, deja un avance «Tarea confirmada como hecha» en el historial y entrega la tarea: a revisión si requiere aprobación, o finalizada si no. Ya no hace falta llenar el formulario de avance para terminar; registrar avances queda como opcional. La tarjeta «Terminar tarea» se retiró.
+
+**Para el revisor.** Ve cada confirmación con su valor, y los archivos y fotos aparecen en el visor de la revisión.
+
+**Datos y API:**
+- Migración `20261207120000_confirmaciones_de_tarea`: tabla `confirmaciones_tarea` (tipo, etiqueta, orden, valor, archivo, quién y cuándo la cumplió) con validaciones: el dato debe tener nombre y una confirmación de texto cumplida debe tener valor.
+- `confirmaciones` en `POST /tareas` y `POST /tareas/lote`; `POST /tareas/:id/confirmaciones/:confirmacionId` para cumplir una; `POST /tareas/:id/hecho`.
+- El envío a revisión rechaza tareas con confirmaciones pendientes. Los archivos de una confirmación los abre quien puede ver la tarea.
+
+**Verificación por la API** en el entorno de prueba: una tarea «solo confirmar» pasó de recibida a finalizada al 100 % con «Hecho». Un dato sin nombre se rechazó al crear. En una tarea con los cinco tipos y revisión, «Hecho» antes de tiempo listó los 5 faltantes; se rechazaron una nota corta, un enlace `javascript:`, un dato vacío, una foto que no era imagen y el intento de cumplirla por quien no la ejecuta; cumplidas las cinco, «Hecho» la envió a revisión y el revisor pudo abrir el archivo. Las páginas se generaron sin errores. La interfaz la revisa el usuario.
+
 ---
 
 ## Licencia y titularidad
