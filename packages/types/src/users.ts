@@ -20,7 +20,12 @@ export const esquemaUsuarioDetalle = esquemaUsuarioResumen.extend({
 });
 
 export const esquemaEdicionUsuario = z.object({
-  nombre: z.string().trim().min(3, 'Escriba el nombre completo.').max(150, 'Máximo 150 caracteres.'),
+  nombre: z
+    .string()
+    .trim()
+    .min(3, 'Escriba el nombre completo.')
+    .max(150, 'Máximo 150 caracteres.')
+    .transform((valor) => valor.toLocaleUpperCase('es')),
   correo: z
     .string()
     .trim()
