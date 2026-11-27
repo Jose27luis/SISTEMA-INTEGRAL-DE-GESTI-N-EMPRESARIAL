@@ -105,6 +105,7 @@ model Usuario {
   prorrogasResueltas      ProrrogaTarea[]      @relation("ResolutorDeProrroga")
   adjuntosTarea           AdjuntoTarea[]       @relation("AutorDeAdjuntoTarea")
   confirmacionesCumplidas ConfirmacionTarea[]
+  cambiosPlazo            CambioPlazoTarea[]
 
   @@map("usuarios")
 }
@@ -528,6 +529,7 @@ model Tarea {
   prorrogas     ProrrogaTarea[]
   adjuntos      AdjuntoTarea[]
   confirmaciones ConfirmacionTarea[]
+  cambiosPlazo  CambioPlazoTarea[]
 
   @@index([seguimientoEstricto, estado], map: "tareas_seguimiento_idx")
 
@@ -1511,4 +1513,22 @@ model ConfirmacionTarea {
   @@unique([tareaId, orden])
   @@index([archivoId])
   @@map("confirmaciones_tarea")
+}
+
+model CambioPlazoTarea {
+  id            String    @id @default(uuid()) @db.Uuid
+  tareaId       String    @map("tarea_id") @db.Uuid
+  fechaAnterior DateTime  @map("fecha_anterior") @db.Date
+  horaAnterior  String?   @map("hora_anterior") @db.VarChar(5)
+  fechaNueva    DateTime  @map("fecha_nueva") @db.Date
+  horaNueva     String?   @map("hora_nueva") @db.VarChar(5)
+  motivo        String?
+  cambiadoPorId String    @map("cambiado_por_id") @db.Uuid
+  cambiadoEn    DateTime  @default(now()) @map("cambiado_en") @db.Timestamptz(3)
+
+  tarea       Tarea   @relation(fields: [tareaId], references: [id])
+  cambiadoPor Usuario @relation(fields: [cambiadoPorId], references: [id])
+
+  @@index([tareaId, cambiadoEn])
+  @@map("cambios_plazo_tarea")
 }
