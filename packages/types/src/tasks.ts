@@ -3,7 +3,7 @@ import { esquemaReferenciaCatalogo } from './catalogs';
 import { esquemaMetadatosPagina } from './common';
 import { esquemaConfirmacionTarea, esquemaListaConfirmaciones } from './task-confirmations';
 import { esquemaEstadoTarea, esquemaHoraOpcional } from './task-states';
-import { esquemaSemaforo, esquemaSeguimientoTarea } from './task-tracking';
+import { esquemaMotivoPlazo, esquemaSemaforo, esquemaSeguimientoTarea } from './task-tracking';
 import { esquemaListaSubidas } from './uploads';
 
 export const PRIORIDADES = ['BAJA', 'MEDIA', 'ALTA', 'URGENTE'] as const;
@@ -179,7 +179,7 @@ export const esquemaCargaEquipo = z.object({
 export type CargaEquipo = z.infer<typeof esquemaCargaEquipo>;
 
 export const esquemaEdicionTarea = esquemaBaseTarea
-  .extend({ version: z.coerce.number().int().positive() })
+  .extend({ version: z.coerce.number().int().positive(), motivoPlazo: esquemaMotivoPlazo })
   .superRefine(validarReglasTarea);
 
 const esquemaPersona = z.object({ id: z.uuid(), nombre: z.string() });
