@@ -7,6 +7,7 @@ import {
   MAXIMO_RESPONSABLES_LOTE,
   PRIORIDADES,
   type Prioridad,
+  TIPOS_CONFIRMACION,
 } from '@sige/types';
 import { cn } from '@sige/ui/cn';
 import { Alerta, AreaTexto, Campo, CampoFecha, CampoHora, Casilla, Seleccion } from '@sige/ui/components';
@@ -18,6 +19,7 @@ import { BotonEnvio } from '@/components/submit-button';
 import { ESTADO_INICIAL, type EstadoFormulario } from '@/lib/form-state';
 import { formatearFechaHora } from '@/lib/format';
 import { EditorListaVerificacion } from './checklist-editor';
+import { SelectorConfirmacion } from './confirmation-picker';
 import { CalendarioVencimientos } from './due-calendar';
 import { type Pendiente, VistaPreviaTarea } from './task-preview';
 import { SelectorColaboradores, SelectorEquipo } from './team-picker';
@@ -35,8 +37,7 @@ const esquemaBorrador = z.object({
   colaboradorIds: z.array(z.string()),
   revisorId: z.string(),
   requiereAprobacion: z.boolean(),
-  requiereEvidencia: z.boolean(),
-  evidenciaRequerida: z.string(),
+  confirmaciones: z.array(z.object({ tipo: z.enum(TIPOS_CONFIRMACION), etiqueta: z.string() })).default([]),
   items: z.array(z.string()),
 });
 
@@ -215,8 +216,8 @@ export function ConstructorTarea({
       ? [{ campo: 'horaLimite', texto: 'Hora límite posterior a la de inicio' }]
       : []),
     ...(datos.requiereAprobacion && datos.revisorId === '' ? [{ campo: 'revisorId', texto: 'Revisor' }] : []),
-    ...(datos.requiereEvidencia && datos.evidenciaRequerida.trim() === ''
-      ? [{ campo: 'evidenciaRequerida', texto: 'Evidencia esperada' }]
+    ...(datos.confirmaciones.some(({ tipo, etiqueta }) => tipo === 'DATO' && etiqueta.trim().length < 2)
+      ? [{ campo: 'confirmacion-DATO', texto: 'Nombre del dato que debe ingresar el responsable' }]
       : []),
   ];
   const errorResponsable = estado.errores.responsableIds ?? estado.errores.responsableId;
@@ -234,6 +235,7 @@ export function ConstructorTarea({
       {plantillaId === null ? null : <input type="hidden" name="plantillaId" value={plantillaId} />}
       {etapaId === null ? null : <input type="hidden" name="etapaId" value={etapaId} />}
       <input type="hidden" name="prioridad" value={datos.prioridad} />
+      <input type="hidden" name="confirmaciones" value={JSON.stringify(datos.confirmaciones)} />
       {datos.responsableIds.map((id) => (
         <input key={id} type="hidden" name="responsableIds" value={id} />
       ))}
@@ -491,7 +493,21 @@ export function ConstructorTarea({
           </div>
         </Seccion>
 
-        <Seccion numero={4} titulo="Control de calidad">
+        <Seccion
+          numero={4}
+          titulo="Cómo se confirma que está hecha"
+          descripcion="Elija qué debe presentar el responsable para terminarla. Puede marcar varias o ninguna."
+        >
+          <SelectorConfirmacion
+            elegidas={datos.confirmaciones}
+            onCambiar={(confirmaciones) => {
+              cambiar('confirmaciones', confirmaciones);
+            }}
+            error={estado.errores.confirmaciones}
+          />
+        </Seccion>
+
+        <Seccion numero={5} titulo="Revisión" descripcion="Si alguien debe aprobar el trabajo antes de cerrarlo.">
           <div className="grid gap-4">
             <Casilla
               id="requiereAprobacion"
@@ -527,32 +543,6 @@ export function ConstructorTarea({
                   ))}
               </Seleccion>
             ) : null}
-            <Casilla
-              id="requiereEvidencia"
-              name="requiereEvidencia"
-              etiqueta="Requiere evidencia"
-              descripcion="El responsable debe adjuntar archivos que respalden el trabajo."
-              checked={datos.requiereEvidencia}
-              onChange={(evento) => {
-                cambiar('requiereEvidencia', evento.target.checked);
-              }}
-            />
-            {datos.requiereEvidencia ? (
-              <AreaTexto
-                id="evidenciaRequerida"
-                name="evidenciaRequerida"
-                etiqueta="Evidencia esperada"
-                ayuda="Por ejemplo: constancia de presentación SUNAT en PDF."
-                required
-                rows={2}
-                maxLength={1000}
-                value={datos.evidenciaRequerida}
-                onChange={(evento) => {
-                  cambiar('evidenciaRequerida', evento.target.value);
-                }}
-                error={estado.errores.evidenciaRequerida}
-              />
-            ) : null}
           </div>
         </Seccion>
       </div>
@@ -573,8 +563,7 @@ export function ConstructorTarea({
             colaboradores: datos.colaboradorIds.map((id) => nombres.get(id) ?? '').filter((nombre) => nombre !== ''),
             revisor: nombres.get(datos.revisorId) ?? null,
             requiereAprobacion: datos.requiereAprobacion,
-            requiereEvidencia: datos.requiereEvidencia,
-            evidenciaRequerida: datos.evidenciaRequerida,
+            confirmaciones: datos.confirmaciones,
             items: datos.items,
           }}
         />
