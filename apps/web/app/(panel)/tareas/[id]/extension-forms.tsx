@@ -93,6 +93,85 @@ export function FormularioProrroga({ accion, fechaLimite, horaLimite }: Propieda
   );
 }
 
+export function FormularioCambioPlazo({
+  accion,
+  fechaLimite,
+  horaLimite,
+  hoy,
+}: {
+  accion: AccionFormulario;
+  fechaLimite: string;
+  horaLimite: string | null;
+  hoy: string;
+}): ReactNode {
+  const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
+  const [abierto, setAbierto] = useState(false);
+
+  if (!abierto && !(estado.mensaje !== null && !estado.exito)) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        {estado.exito ? <MensajeFormulario estado={estado} /> : null}
+        <button
+          type="button"
+          onClick={() => {
+            setAbierto(true);
+          }}
+          className="inline-flex min-h-11 items-center rounded-md bg-marino px-4 text-sm font-semibold text-superficie transition-colors hover:bg-marino-medio"
+        >
+          Cambiar fecha límite
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form action={accionFormulario} className="flex flex-col gap-4 rounded-lg border border-borde p-3 motion-safe:animate-entrar">
+      <MensajeFormulario estado={estado} />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
+        <CampoFecha
+          id="nueva-fecha-limite"
+          name="fechaLimite"
+          etiqueta="Nueva fecha límite"
+          min={hoy}
+          required
+          defaultValue={estado.exito ? fechaLimite : (estado.valores.fechaLimite ?? fechaLimite)}
+          error={estado.errores.fechaLimite}
+        />
+        <CampoHora
+          id="nueva-hora-limite"
+          name="horaLimite"
+          etiqueta="Hora límite"
+          ayuda="Opcional."
+          defaultValue={estado.exito ? (horaLimite ?? undefined) : (estado.valores.horaLimite ?? horaLimite ?? undefined)}
+          error={estado.errores.horaLimite}
+        />
+      </div>
+      <AreaTexto
+        id="motivo-cambio-plazo"
+        name="motivo"
+        etiqueta="Motivo"
+        ayuda="Opcional. El responsable lo verá en su aviso."
+        rows={2}
+        maxLength={500}
+        defaultValue={estado.exito ? undefined : estado.valores.motivo}
+        error={estado.errores.motivo}
+      />
+      <div className="flex flex-wrap gap-2">
+        <BotonEnvio textoPendiente="Guardando…">Guardar nuevo plazo</BotonEnvio>
+        <button
+          type="button"
+          onClick={() => {
+            setAbierto(false);
+          }}
+          className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold text-apagado hover:text-marino"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function FormularioResolucionProrroga({ accion }: { accion: AccionFormulario }): ReactNode {
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
   const [decision, setDecision] = useState<'APROBAR' | 'RECHAZAR'>('APROBAR');
