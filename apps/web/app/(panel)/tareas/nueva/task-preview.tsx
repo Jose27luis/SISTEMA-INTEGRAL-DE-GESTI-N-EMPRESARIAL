@@ -1,4 +1,11 @@
-import { DIAS_HABILES_SIN_REPORTE, diasHabilesEntre, HORAS_PARA_ACUSE, type Prioridad } from '@sige/types';
+import {
+  DIAS_HABILES_SIN_REPORTE,
+  diasHabilesEntre,
+  ETIQUETAS_CONFIRMACION,
+  HORAS_PARA_ACUSE,
+  type Prioridad,
+  type TipoConfirmacion,
+} from '@sige/types';
 import { cn } from '@sige/ui/cn';
 import { CalendarClock, Check, ClipboardList, FileCheck2, ShieldCheck, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -16,8 +23,7 @@ export interface DatosVistaPrevia {
   colaboradores: string[];
   revisor: string | null;
   requiereAprobacion: boolean;
-  requiereEvidencia: boolean;
-  evidenciaRequerida: string;
+  confirmaciones: { tipo: TipoConfirmacion; etiqueta: string }[];
   items: string[];
 }
 
@@ -120,11 +126,25 @@ export function VistaPreviaTarea({ datos, hoy, pendientes }: PropiedadesVistaPre
                 Revisa <span className="font-semibold">{datos.revisor ?? 'sin elegir'}</span> antes de cerrarse
               </Fila>
             ) : null}
-            {datos.requiereEvidencia ? (
-              <Fila icono={<FileCheck2 className="size-4" />}>
-                Evidencia: <span className="text-apagado">{datos.evidenciaRequerida.trim() === '' ? 'sin describir' : datos.evidenciaRequerida}</span>
-              </Fila>
-            ) : null}
+            <Fila icono={<FileCheck2 className="size-4" />}>
+              {datos.confirmaciones.length === 0 ? (
+                <>
+                  Se termina con el botón <span className="font-semibold">«Hecho»</span>
+                </>
+              ) : (
+                <>
+                  Para marcarla «Hecho» debe presentar:
+                  <ul className="mt-1 flex flex-col gap-0.5 text-xs text-apagado">
+                    {datos.confirmaciones.map((confirmacion) => (
+                      <li key={confirmacion.tipo}>
+                        {ETIQUETAS_CONFIRMACION[confirmacion.tipo]}
+                        {confirmacion.etiqueta.trim() === '' ? '' : `: ${confirmacion.etiqueta.trim()}`}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Fila>
           </ul>
 
           <div className="rounded-md bg-fondo px-3 py-2.5 text-xs text-apagado">
