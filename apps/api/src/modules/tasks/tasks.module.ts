@@ -8,6 +8,7 @@ import { SubidasNucleoModule } from '../uploads/uploads-core.module';
 import { ArchivosController } from './files.controller';
 import { AccesoTareasService } from './task-access.service';
 import { ListaVerificacionService } from './task-checklist.service';
+import { ConfirmacionesTareaService } from './task-confirmations.service';
 import { ArchivosTareaService } from './task-files.service';
 import { AvancesTareaService } from './task-progress.service';
 import { ReasignacionTareasService } from './task-reassignment.service';
@@ -37,6 +38,7 @@ import { ConsultaTareasService } from './tasks-query.service';
     RevisionTareasService,
     ListaVerificacionService,
     SeguimientoTareasService,
+    ConfirmacionesTareaService,
   ],
   exports: [ReasignacionTareasService, AccesoTareasService, AvancesTareaService, RevisionTareasService],
 })
