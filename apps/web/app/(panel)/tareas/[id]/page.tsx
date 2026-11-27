@@ -1,6 +1,5 @@
 import { esquemaTareaDetalle } from '@sige/types';
 import { Alerta, Insignia, Tarjeta } from '@sige/ui/components';
-import { Check } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -19,9 +18,10 @@ import {
   agregarItem,
   cancelarTarea,
   comentarTarea,
-  enviarTarea,
+  cumplirConfirmacion,
   finalizarTarea,
   iniciarTarea,
+  marcarHecha,
   marcarItem,
   registrarAvance,
   resolverProrroga,
@@ -30,11 +30,12 @@ import {
 } from '../actions';
 import { type EvidenciaPaso, ListaVerificacion } from './checklist';
 import { FormularioComentario } from './comment-form';
+import { PanelConfirmacion } from './confirmations';
 import { FormularioProrroga, FormularioResolucionProrroga } from './extension-forms';
 import { siguientePaso } from './next-step';
 import { BarraSiguientePaso } from './next-step-bar';
 import { FormularioAvance } from './progress-form';
-import { FormularioEnvio, FormularioRevision } from './review-forms';
+import { FormularioRevision } from './review-forms';
 import { LineaDeTiempo } from './timeline';
 import { armarLineaDeTiempo } from './timeline-events';
 import { BarraSeguimiento } from './tracking-bar';
@@ -97,6 +98,12 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
     }
   }
 
+  for (const confirmacion of tarea.confirmaciones) {
+    if (confirmacion.archivo !== null) {
+      evidenciasGenerales.push(confirmacion.archivo);
+    }
+  }
+
   const hechos = tarea.items.filter(({ completado }) => completado).length;
   const sugerido = tarea.items.length === 0 ? null : Math.round((hechos / tarea.items.length) * 100);
   const eventos = armarLineaDeTiempo(tarea);
@@ -138,6 +145,7 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
         porcentaje={tarea.porcentajeAvance}
         acusar={acusarTarea.bind(null, tarea.id)}
         iniciar={iniciarTarea.bind(null, tarea.id)}
+        hecho={marcarHecha.bind(null, tarea.id)}
       />
 
       <section id="seguimiento" className="mb-6 scroll-mt-28">
@@ -268,9 +276,43 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
             </Alerta>
           ) : null}
 
+          {tarea.confirmaciones.length > 0 || tarea.acciones.registrarAvance ? (
+            <Seccion id="confirmacion">
+              <Tarjeta
+                titulo="Confirmación"
+                descripcion={
+                  tarea.confirmaciones.length === 0
+                    ? 'Cómo se da por terminada esta tarea.'
+                    : 'Lo que se pidió presentar para darla por terminada.'
+                }
+              >
+                <PanelConfirmacion
+                  confirmaciones={tarea.confirmaciones}
+                  acciones={
+                    tarea.acciones.confirmar
+                      ? Object.fromEntries(
+                          tarea.confirmaciones.map((confirmacion) => [
+                            confirmacion.id,
+                            cumplirConfirmacion.bind(null, tarea.id, confirmacion.id),
+                          ]),
+                        )
+                      : null
+                  }
+                  hecho={tarea.acciones.registrarAvance ? marcarHecha.bind(null, tarea.id) : null}
+                  puedeMarcarHecha={tarea.acciones.marcarHecha}
+                  requiereAprobacion={tarea.requiereAprobacion}
+                  pendientes={seguimiento.requisitosEnvio.filter(({ cumplido }) => !cumplido).map(({ texto }) => texto)}
+                />
+              </Tarjeta>
+            </Seccion>
+          ) : null}
+
           {tarea.acciones.registrarAvance ? (
             <Seccion id="avance">
-              <Tarjeta titulo="Registrar avance" descripcion="Cada avance queda registrado con su fecha y no se edita.">
+              <Tarjeta
+                titulo="Registrar avance"
+                descripcion="Opcional: para contar cómo va el trabajo. Cada avance queda con su fecha y no se edita."
+              >
                 <FormularioAvance
                   accion={registrarAvance.bind(null, tarea.id)}
                   tareaId={tarea.id}
@@ -278,45 +320,6 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
                   porcentajeSugerido={sugerido}
                   evidenciaRequerida={tarea.requiereEvidencia ? tarea.evidenciaRequerida : null}
                   corregibles={corregibles}
-                />
-              </Tarjeta>
-            </Seccion>
-          ) : null}
-
-          {tarea.acciones.enviar ? (
-            <Seccion id="enviar">
-              <Tarjeta titulo={tarea.estado === 'CORREGIDA' ? 'Reenviar a revisión' : 'Terminar tarea'}>
-                {seguimiento.requisitosEnvio.length === 0 ? null : (
-                  <ul className="mb-4 flex flex-col gap-2 rounded-md bg-fondo px-4 py-3 text-sm">
-                    {seguimiento.requisitosEnvio.map((requisito) => (
-                      <li key={requisito.texto} className="flex items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className={
-                            requisito.cumplido
-                              ? 'grid size-5 place-items-center rounded-full bg-verde text-superficie motion-safe:animate-pop'
-                              : 'size-5 rounded-full border-2 border-borde'
-                          }
-                        >
-                          {requisito.cumplido ? <Check className="size-3.5" strokeWidth={3} /> : null}
-                        </span>
-                        <span className={requisito.cumplido ? 'text-tinta' : 'font-medium text-rojo'}>
-                          <span className="sr-only">{requisito.cumplido ? 'Cumplido: ' : 'Falta: '}</span>
-                          {requisito.texto}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <FormularioEnvio
-                  accion={enviarTarea.bind(null, tarea.id)}
-                  requiereAprobacion={tarea.requiereAprobacion}
-                  esCorreccion={tarea.estado === 'CORREGIDA'}
-                  faltaEvidencia={
-                    tarea.requiereEvidencia && tarea.evidenciasAdjuntas === 0
-                      ? (tarea.evidenciaRequerida ?? 'archivos de respaldo')
-                      : null
-                  }
                 />
               </Tarjeta>
             </Seccion>
