@@ -116,6 +116,21 @@ export function armarLineaDeTiempo(tarea: TareaDetalle): EventoLinea[] {
     });
   }
 
+  for (const cambio of tarea.seguimiento.cambiosPlazo) {
+    eventos.push({
+      id: `cambio-plazo-${cambio.id}`,
+      tipo: 'plazo',
+      fecha: cambio.cambiadoEn,
+      autor: cambio.cambiadoPor,
+      titulo: `Plazo cambiado: ${formatearPlazo(cambio.fechaAnterior, cambio.horaAnterior)} → ${formatearPlazo(cambio.fechaNueva, cambio.horaNueva)}`,
+      texto: cambio.motivo,
+      tono: 'dorado',
+      etiquetas: [],
+      detalles: [],
+      evidencias: [],
+    });
+  }
+
   for (const prorroga of tarea.seguimiento.prorrogas) {
     eventos.push({
       id: `prorroga-${prorroga.id}`,
