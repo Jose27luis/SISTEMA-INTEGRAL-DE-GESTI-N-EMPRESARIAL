@@ -4173,6 +4173,17 @@ Pedido del equipo contable: poder subir los respaldos `.back` que genera DSCOM.
 
 **Verificación por la API** en el entorno de prueba: un `.back` binario se subió y quedó como `application/octet-stream`; un ejecutable renombrado `.back` se rechazó al finalizar la subida; un `.bak` siguió rechazado por formato. Pruebas unitarias del detector incluidas.
 
+### 12.25 Nombres de personas en mayúsculas
+
+Pedido de Gerencia (27/11/2026): todos los nombres de usuario van en mayúsculas.
+
+- Los nombres y apellidos de la ficha de personal, el nombre del usuario al editarlo y el del programa `create-user` se convierten a mayúsculas al guardar, respetando tildes y ñ. No importa cómo se escriban.
+- Migración de datos `20261206120000_nombres_en_mayuscula`: pasa a mayúsculas `usuarios.nombre` y `trabajadores.nombres` y `apellidos` de los registros existentes. No borra nada.
+- Los correos siguen en minúsculas. Los nombres de clientes, áreas y cargos no cambian.
+- La auditoría anterior conserva los nombres como se escribieron en su momento.
+
+**Verificación por la API** en el entorno de prueba: la migración se aplicó al arrancar; «maría josé ñahui» se guardó como «MARÍA JOSÉ ÑAHUI» y la edición «silvana saldaña ochoa» quedó «SILVANA SALDAÑA OCHOA».
+
 ---
 
 ## Licencia y titularidad
