@@ -4239,7 +4239,13 @@ Pedido de Gerencia (27/11/2026): poder editar la fecha límite. Cambia la regla 
 
 **Verificación por la API** en el entorno de prueba: el gerente vio «Cambiar fecha límite» y la responsable no; adelantar del 10/12 al 05/12 a las 12:00 con motivo quedó registrado y avisado; se rechazaron la misma fecha, una fecha pasada y el intento de la responsable; editar la fecha desde «Editar» registró el segundo cambio, y editar solo el título no registró ninguno.
 
-### 12.29 Nadie se asigna tareas a sí mismo al editar ni en las recurrentes
+### 12.30 Asignarse tareas a uno mismo (vuelve a permitirse)
+
+Pedido de Gerencia (27/11/2026): quien inicia sesión debe aparecer en «Quién lo hace» y poder asignarse la tarea. Se desactivó el bloqueo de autoasignación descrito en §12.29 y en el cambio previo de «Nueva tarea»: el código quedó comentado para poder restaurarlo. Ahora uno mismo puede ser responsable o colaborador en «Nueva tarea» (una o varias personas), en «Editar» y en las tareas recurrentes.
+
+**Verificación por la API** en el entorno de prueba: el gerente creó una tarea para sí mismo, una asignación a varias personas que lo incluía, la editó quedando de colaborador y creó una regla recurrente para sí mismo; la página «Nueva tarea» lo muestra en la lista.
+
+### 12.29 Nadie se asigna tareas a sí mismo al editar ni en las recurrentes (desactivado en §12.30)
 
 Reporte del 27/11/2026: una usuaria podía ponerse una tarea a sí misma. «Nueva tarea» ya lo impedía, pero quedaban dos vías:
 
