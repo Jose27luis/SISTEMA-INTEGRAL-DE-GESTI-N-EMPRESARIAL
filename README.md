@@ -4239,6 +4239,17 @@ Pedido de Gerencia (27/11/2026): poder editar la fecha límite. Cambia la regla 
 
 **Verificación por la API** en el entorno de prueba: el gerente vio «Cambiar fecha límite» y la responsable no; adelantar del 10/12 al 05/12 a las 12:00 con motivo quedó registrado y avisado; se rechazaron la misma fecha, una fecha pasada y el intento de la responsable; editar la fecha desde «Editar» registró el segundo cambio, y editar solo el título no registró ninguno.
 
+### 12.29 Nadie se asigna tareas a sí mismo al editar ni en las recurrentes
+
+Reporte del 27/11/2026: una usuaria podía ponerse una tarea a sí misma. «Nueva tarea» ya lo impedía, pero quedaban dos vías:
+
+- **Editar:** antes se permitía conservar como responsable o colaborador a quien edita si ya figuraba así, y no se revisaba a quien asignó. Ahora ni quien edita ni quien asignó la tarea pueden quedar como responsable o colaborador; ambos pueden ser revisor. Si una tarea antigua ya está en ese caso (como T-2026-000002), el formulario lo avisa y pide elegir otro responsable al guardar.
+- **Tareas recurrentes:** quien crea la regla no puede ser su responsable, porque cada tarea generada sale asignada por esa persona. La lista de responsables ya no lo muestra.
+
+Las obligaciones del cliente quedan como estaban: quien las configura puede ser responsable (decisión de Gerencia).
+
+**Verificación por la API** en el entorno de prueba: al editar se rechazó que el gerente se pusiera de responsable, que otro gerente pusiera de responsable o colaborador a quien asignó, y que se pusiera a sí mismo; una edición válida se guardó. La regla recurrente para quien la crea se rechazó y para otra persona se guardó.
+
 ---
 
 ## Licencia y titularidad
