@@ -18,6 +18,7 @@ export * from './reports';
 export * from './roles';
 export * from './search';
 export * from './staff';
+export * from './task-confirmations';
 export * from './task-states';
 export * from './task-tracking';
 export * from './tasks';
