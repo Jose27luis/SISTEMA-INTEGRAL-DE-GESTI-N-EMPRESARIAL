@@ -68,7 +68,29 @@ export class GestionTareasService {
     private readonly subidas: SubidasService,
   ) {}
 
+  private rechazarAutoasignacion(
+    campo: 'responsableId' | 'responsableIds',
+    responsables: readonly string[],
+    colaboradores: readonly string[],
+    usuario: UsuarioAutenticado,
+  ): void {
+    if (responsables.includes(usuario.usuarioId)) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo, mensaje: 'Quien asigna la tarea no puede ser su responsable: elija a quien la hará.' }],
+      });
+    }
+
+    if (colaboradores.includes(usuario.usuarioId)) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'colaboradorIds', mensaje: 'Quien asigna la tarea no puede ser colaborador; puede ser el revisor.' }],
+      });
+    }
+  }
+
   async crear(entrada: TareaEntrada, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<string> {
+    this.rechazarAutoasignacion('responsableId', [entrada.responsableId], entrada.colaboradorIds, usuario);
     await this.validar(entrada, usuario, this.prisma);
 
     const creada = await this.prisma.$transaction(async (tx) => {
@@ -86,6 +108,7 @@ export class GestionTareasService {
     contexto: ContextoCliente,
   ): Promise<ResultadoAsignacionMasiva> {
     const { responsableIds, ...base } = entrada;
+    this.rechazarAutoasignacion('responsableIds', responsableIds, base.colaboradorIds, usuario);
     const entradas: TareaEntrada[] = responsableIds.map((responsableId) => ({
       ...base,
       responsableId,
@@ -252,6 +275,12 @@ export class GestionTareasService {
       });
     }
 
+    this.rechazarAutoasignacion(
+      'responsableId',
+      anterior.responsableId === usuario.usuarioId ? [] : [entrada.responsableId],
+      anterior.colaboradores.some(({ usuarioId }) => usuarioId === usuario.usuarioId) ? [] : entrada.colaboradorIds,
+      usuario,
+    );
     await this.validar(entrada, usuario, this.prisma);
 
     const colaboradorIds = [...new Set(entrada.colaboradorIds)].filter((colaboradorId) => colaboradorId !== entrada.responsableId);
