@@ -28,12 +28,14 @@ export function FormularioRegla({
   plantillas,
   clientes,
   usuarios,
+  usuarioId,
   fechaHoy,
 }: {
   accion: AccionFormulario;
   plantillas: Opcion[];
   clientes: Opcion[];
   usuarios: Opcion[];
+  usuarioId: string;
   fechaHoy: string;
 }): ReactNode {
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
@@ -88,7 +90,7 @@ export function FormularioRegla({
           <option value="" disabled>
             Seleccione
           </option>
-          {usuarios.map((usuario) => (
+          {usuarios.filter(({ id }) => id !== usuarioId).map((usuario) => (
             <option key={usuario.id} value={usuario.id}>
               {usuario.nombre}
             </option>
