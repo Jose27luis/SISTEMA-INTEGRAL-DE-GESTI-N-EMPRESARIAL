@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import {
   type AccionTarea,
   type AsignacionMasiva,
+  type CambioPlazoEntrada,
   type EdicionTarea,
   type EstadoTarea,
   ESTADOS_CERRADOS,
@@ -12,7 +13,7 @@ import {
   type TareaEntrada,
 } from '@sige/types';
 import type { ContextoCliente, UsuarioAutenticado } from '../../common/auth/authenticated-request';
-import { aFechaDb, aFechaIso, formatearPlazoPeruano } from '../../common/dates';
+import { aFechaDb, aFechaIso, fechaHoyEnLima, formatearPlazoPeruano } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermisosEfectivosService } from '../access-control/effective-permissions.service';
 import { actorDesde, AuditoriaService, type ClienteBaseDatos } from '../audit/audit.service';
@@ -250,6 +251,131 @@ export class GestionTareasService {
     return { id: tarea.id, codigo, notificados };
   }
 
+  private validarNuevoPlazo(fechaLimite: string): void {
+    if (fechaLimite < fechaHoyEnLima()) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'fechaLimite', mensaje: 'La nueva fecha límite no puede ser anterior a hoy.' }],
+      });
+    }
+  }
+
+  private async registrarCambioPlazo(
+    tx: Prisma.TransactionClient,
+    tarea: { id: string; codigo: string; titulo: string; fechaLimite: Date; horaLimite: string | null },
+    nuevo: { fechaLimite: string; horaLimite: string | null; motivo: string | null },
+    destinatarios: readonly string[],
+    usuario: UsuarioAutenticado,
+  ): Promise<string[]> {
+    const anterior = aFechaIso(tarea.fechaLimite);
+
+    await tx.cambioPlazoTarea.create({
+      data: {
+        tareaId: tarea.id,
+        fechaAnterior: tarea.fechaLimite,
+        horaAnterior: tarea.horaLimite,
+        fechaNueva: aFechaDb(nuevo.fechaLimite),
+        horaNueva: nuevo.horaLimite,
+        motivo: nuevo.motivo,
+        cambiadoPorId: usuario.usuarioId,
+      },
+    });
+
+    return this.notificaciones.crear(
+      {
+        destinatarios,
+        tipo: 'TAREA_MODIFICADA',
+        titulo: `Nuevo plazo: ${tarea.titulo}`,
+        mensaje: `${tarea.codigo} · Ahora vence el ${formatearPlazoPeruano(nuevo.fechaLimite, nuevo.horaLimite)} (antes ${formatearPlazoPeruano(anterior, tarea.horaLimite)})${nuevo.motivo === null ? '' : ` · ${nuevo.motivo}`}`,
+        enlace: `/tareas/${tarea.id}`,
+        entidad: 'tarea',
+        entidadId: tarea.id,
+      },
+      usuario.usuarioId,
+      tx,
+    );
+  }
+
+  async cambiarPlazo(
+    id: string,
+    entrada: CambioPlazoEntrada,
+    usuario: UsuarioAutenticado,
+    contexto: ContextoCliente,
+  ): Promise<void> {
+    const tarea = await this.prisma.tarea.findUniqueOrThrow({
+      where: { id },
+      select: {
+        codigo: true,
+        titulo: true,
+        estado: true,
+        asignadoPorId: true,
+        responsableId: true,
+        fechaInicio: true,
+        horaInicio: true,
+        fechaLimite: true,
+        horaLimite: true,
+        colaboradores: { where: { retiradoEn: null }, select: { usuarioId: true } },
+      },
+    });
+
+    if (ESTADOS_CERRADOS.includes(tarea.estado) || !(tarea.asignadoPorId === usuario.usuarioId || usuario.alcanceGlobal)) {
+      throw new ForbiddenException({
+        mensaje: 'Solo quien asignó la tarea o Gerencia puede cambiar el plazo mientras esté abierta.',
+        errores: [],
+      });
+    }
+
+    if (aFechaIso(tarea.fechaLimite) === entrada.fechaLimite && tarea.horaLimite === entrada.horaLimite) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'fechaLimite', mensaje: 'Es la misma fecha y hora que ya tiene la tarea.' }],
+      });
+    }
+
+    this.validarNuevoPlazo(entrada.fechaLimite);
+    const inicio = tarea.fechaInicio === null ? null : aFechaIso(tarea.fechaInicio);
+
+    if (
+      inicio !== null &&
+      (entrada.fechaLimite < inicio ||
+        (entrada.fechaLimite === inicio && tarea.horaInicio !== null && entrada.horaLimite !== null && entrada.horaLimite <= tarea.horaInicio))
+    ) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'fechaLimite', mensaje: 'La fecha límite no puede ser anterior al inicio de la tarea.' }],
+      });
+    }
+
+    const notificados = await this.prisma.$transaction(async (tx) => {
+      await tx.tarea.update({
+        where: { id },
+        data: { fechaLimite: aFechaDb(entrada.fechaLimite), horaLimite: entrada.horaLimite, version: { increment: 1 } },
+      });
+      await this.auditoria.registrar(
+        {
+          actor: actorDesde(usuario, contexto),
+          accion: 'MODIFICAR',
+          entidad: 'tarea',
+          entidadId: id,
+          antes: { fechaLimite: aFechaIso(tarea.fechaLimite), horaLimite: tarea.horaLimite },
+          despues: { fechaLimite: entrada.fechaLimite, horaLimite: entrada.horaLimite },
+          ...(entrada.motivo === null ? {} : { motivo: entrada.motivo }),
+        },
+        tx,
+      );
+
+      return this.registrarCambioPlazo(
+        tx,
+        { id, codigo: tarea.codigo, titulo: tarea.titulo, fechaLimite: tarea.fechaLimite, horaLimite: tarea.horaLimite },
+        entrada,
+        [tarea.responsableId, ...tarea.colaboradores.map(({ usuarioId }) => usuarioId)],
+        usuario,
+      );
+    });
+
+    await this.notificaciones.publicar(notificados);
+  }
+
   async editar(
     id: string,
     entrada: EdicionTarea,
@@ -271,14 +397,10 @@ export class GestionTareasService {
       });
     }
 
-    if (
-      anterior.seguimientoEstricto &&
-      (aFechaIso(anterior.fechaLimite) !== entrada.fechaLimite || anterior.horaLimite !== entrada.horaLimite)
-    ) {
-      throw new BadRequestException({
-        mensaje: 'La fecha y hora límite no se editan directamente.',
-        errores: [{ campo: 'fechaLimite', mensaje: 'El responsable debe pedir una prórroga y usted aprobarla.' }],
-      });
+    const cambiaPlazo = aFechaIso(anterior.fechaLimite) !== entrada.fechaLimite || anterior.horaLimite !== entrada.horaLimite;
+
+    if (cambiaPlazo) {
+      this.validarNuevoPlazo(entrada.fechaLimite);
     }
 
     this.rechazarAutoasignacion(
@@ -318,6 +440,18 @@ export class GestionTareasService {
 
       if (agregar.length > 0) {
         await tx.tareaColaborador.createMany({ data: agregar.map((usuarioId) => ({ tareaId: id, usuarioId })) });
+      }
+
+      if (cambiaPlazo) {
+        notificados.push(
+          ...(await this.registrarCambioPlazo(
+            tx,
+            { id, codigo: anterior.codigo, titulo: entrada.titulo, fechaLimite: anterior.fechaLimite, horaLimite: anterior.horaLimite },
+            { fechaLimite: entrada.fechaLimite, horaLimite: entrada.horaLimite, motivo: entrada.motivoPlazo },
+            [entrada.responsableId, ...colaboradorIds],
+            usuario,
+          )),
+        );
       }
 
       await this.auditoria.registrar(
