@@ -155,6 +155,35 @@ export const esquemaProrroga = z.object({
 });
 export type Prorroga = z.infer<typeof esquemaProrroga>;
 
+const motivoOpcional = z
+  .string()
+  .trim()
+  .max(500, 'Máximo 500 caracteres.')
+  .transform((valor) => (valor === '' ? null : valor))
+  .nullable()
+  .default(null);
+
+export const esquemaCambioPlazoEntrada = z.object({
+  fechaLimite: z.iso.date('Elija la nueva fecha límite.'),
+  horaLimite: esquemaHoraOpcional,
+  motivo: motivoOpcional,
+});
+export type CambioPlazoEntrada = z.infer<typeof esquemaCambioPlazoEntrada>;
+
+export const esquemaMotivoPlazo = motivoOpcional;
+
+export const esquemaCambioPlazo = z.object({
+  id: z.uuid(),
+  fechaAnterior: z.iso.date(),
+  horaAnterior: z.string().nullable(),
+  fechaNueva: z.iso.date(),
+  horaNueva: z.string().nullable(),
+  motivo: z.string().nullable(),
+  cambiadoPor: z.string(),
+  cambiadoEn: z.iso.datetime(),
+});
+export type CambioPlazo = z.infer<typeof esquemaCambioPlazo>;
+
 export const esquemaSeguimientoTarea = z.object({
   estricto: z.boolean(),
   semaforo: esquemaSemaforo,
@@ -167,10 +196,12 @@ export const esquemaSeguimientoTarea = z.object({
   rondasObservadas: z.number().int().nonnegative(),
   pasos: z.array(esquemaPasoSeguimiento),
   prorrogas: z.array(esquemaProrroga),
+  cambiosPlazo: z.array(esquemaCambioPlazo),
   acciones: z.object({
     acusar: z.boolean(),
     solicitarProrroga: z.boolean(),
     resolverProrroga: z.boolean(),
+    cambiarPlazo: z.boolean(),
   }),
   requisitosEnvio: z.array(z.object({ texto: z.string(), cumplido: z.boolean() })),
 });
