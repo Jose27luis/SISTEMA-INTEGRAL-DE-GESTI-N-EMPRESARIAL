@@ -4184,6 +4184,18 @@ Pedido de Gerencia (27/11/2026): todos los nombres de usuario van en mayúsculas
 
 **Verificación por la API** en el entorno de prueba: la migración se aplicó al arrancar; «maría josé ñahui» se guardó como «MARÍA JOSÉ ÑAHUI» y la edición «silvana saldaña ochoa» quedó «SILVANA SALDAÑA OCHOA».
 
+### 12.26 Quien asigna no se asigna la tarea
+
+Pedido de Gerencia (27/11/2026): al asignar una tarea, quien la asigna no debe figurar como quien la hará.
+
+- En «Nueva tarea», quien asigna no aparece en las tarjetas de responsables ni entre los colaboradores. Sí puede elegirse como revisor.
+- La API rechaza crear una tarea (sola o en lote) con quien asigna como responsable o colaborador, y rechaza editarla para pasársela a uno mismo. Las tareas que ya estaban autoasignadas se pueden seguir editando.
+- Las tareas recurrentes y las de obligaciones no pasan por esta regla: las genera el sistema con el responsable configurado.
+
+**Quién puede asignar y editar tareas** lo define el permiso `tarea:crear` de cada rol (Configuración → Roles): sin ese permiso no aparecen «Nueva tarea», «Editar» ni «Duplicar», y la API lo rechaza.
+
+**Verificación por la API** en el entorno de prueba: asignarse la tarea, ponerse de colaborador, incluirse en un lote y editar una tarea para pasársela a uno mismo respondieron 400; asignarla a otra persona con quien asigna como revisor funcionó.
+
 ---
 
 ## Licencia y titularidad
