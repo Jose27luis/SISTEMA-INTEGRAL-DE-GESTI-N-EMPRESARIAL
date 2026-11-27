@@ -333,6 +333,7 @@ export class ArchivosTareaService {
         vistaPrevia: true,
         evidencias: { take: 1, select: { avance: { select: { tareaId: true } } } },
         adjuntosTarea: { select: { tareaId: true } },
+        confirmacionesTarea: { select: { tareaId: true } },
         versiones: { take: 1, select: { documentoId: true, numero: true } },
         vouchers: { take: 1, select: { id: true } },
         comprobantesEgreso: { take: 1, select: { id: true } },
@@ -348,6 +349,7 @@ export class ArchivosTareaService {
       ...new Set([
         ...archivo.evidencias.map(({ avance }) => avance.tareaId),
         ...archivo.adjuntosTarea.map(({ tareaId: id }) => id),
+        ...archivo.confirmacionesTarea.map(({ tareaId: id }) => id),
       ]),
     ];
     let tareaId: string | undefined = tareaIds[0];
