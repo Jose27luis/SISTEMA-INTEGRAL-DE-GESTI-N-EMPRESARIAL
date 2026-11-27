@@ -64,13 +64,13 @@ interface PropiedadesConstructor {
   usuarioId: string;
 }
 
-function sinQuienAsigna(borrador: Borrador, usuarioId: string): Borrador {
-  return {
-    ...borrador,
-    responsableIds: borrador.responsableIds.filter((id) => id !== usuarioId),
-    colaboradorIds: borrador.colaboradorIds.filter((id) => id !== usuarioId),
-  };
-}
+// function sinQuienAsigna(borrador: Borrador, usuarioId: string): Borrador {
+//   return {
+//     ...borrador,
+//     responsableIds: borrador.responsableIds.filter((id) => id !== usuarioId),
+//     colaboradorIds: borrador.colaboradorIds.filter((id) => id !== usuarioId),
+//   };
+// }
 
 function Seccion({ numero, titulo, descripcion, children, id }: {
   numero: number;
@@ -127,15 +127,18 @@ export function ConstructorTarea({
   plantillaId,
   etapaId,
   claveBorrador,
-  usuarioId,
+  // usuarioId,
 }: PropiedadesConstructor): ReactNode {
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
-  const [datos, setDatos] = useState<Borrador>(() => sinQuienAsigna(inicial, usuarioId));
-  const [multiple, setMultiple] = useState(inicial.responsableIds.filter((id) => id !== usuarioId).length > 1);
+  // const [datos, setDatos] = useState<Borrador>(() => sinQuienAsigna(inicial, usuarioId));
+  // const [multiple, setMultiple] = useState(inicial.responsableIds.filter((id) => id !== usuarioId).length > 1);
+  const [datos, setDatos] = useState<Borrador>(inicial);
+  const [multiple, setMultiple] = useState(inicial.responsableIds.length > 1);
   const [recuperable, setRecuperable] = useState<z.infer<typeof esquemaGuardado> | null>(null);
   const modificado = useRef(false);
   const nombres = useMemo(() => new Map(carga.personas.map(({ id, nombre }) => [id, nombre])), [carga.personas]);
-  const asignables = useMemo(() => carga.personas.filter(({ id }) => id !== usuarioId), [carga.personas, usuarioId]);
+  // const asignables = useMemo(() => carga.personas.filter(({ id }) => id !== usuarioId), [carga.personas, usuarioId]);
+  const asignables = carga.personas;
 
   useEffect(() => {
     if (origen !== 'nuevo') {
@@ -257,7 +260,7 @@ export function ConstructorTarea({
               <button
                 type="button"
                 onClick={() => {
-                  setDatos(sinQuienAsigna(recuperable.datos, usuarioId));
+                  setDatos(recuperable.datos);
                   setMultiple(recuperable.datos.responsableIds.length > 1);
                   setRecuperable(null);
                   modificado.current = true;
@@ -373,7 +376,7 @@ export function ConstructorTarea({
           numero={2}
           id="seccion-responsable"
           titulo="Quién lo hace"
-          descripcion="La carga incluye todas las tareas abiertas de cada persona. Usted no aparece: quien asigna no se asigna la tarea a sí mismo."
+          descripcion="La carga incluye todas las tareas abiertas de cada persona. También puede asignársela a usted."
         >
           <div className="flex flex-col gap-5">
             <div role="radiogroup" aria-label="Modo de asignación" className="inline-flex self-start rounded-lg bg-fondo p-1">
