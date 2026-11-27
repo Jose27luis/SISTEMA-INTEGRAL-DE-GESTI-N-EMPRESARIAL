@@ -403,12 +403,22 @@ export class GestionTareasService {
       this.validarNuevoPlazo(entrada.fechaLimite);
     }
 
-    this.rechazarAutoasignacion(
-      'responsableId',
-      anterior.responsableId === usuario.usuarioId ? [] : [entrada.responsableId],
-      anterior.colaboradores.some(({ usuarioId }) => usuarioId === usuario.usuarioId) ? [] : entrada.colaboradorIds,
-      usuario,
-    );
+    this.rechazarAutoasignacion('responsableId', [entrada.responsableId], entrada.colaboradorIds, usuario);
+
+    if (entrada.responsableId === anterior.asignadoPorId) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'responsableId', mensaje: 'Quien asignó la tarea no puede ser su responsable: elija a quien la hará.' }],
+      });
+    }
+
+    if (entrada.colaboradorIds.includes(anterior.asignadoPorId)) {
+      throw new BadRequestException({
+        mensaje: 'Revise los datos ingresados.',
+        errores: [{ campo: 'colaboradorIds', mensaje: 'Quien asignó la tarea no puede ser colaborador; puede ser el revisor.' }],
+      });
+    }
+
     await this.validar(entrada, usuario, this.prisma);
 
     const colaboradorIds = [...new Set(entrada.colaboradorIds)].filter((colaboradorId) => colaboradorId !== entrada.responsableId);
