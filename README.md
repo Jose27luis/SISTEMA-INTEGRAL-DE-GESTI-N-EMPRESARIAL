@@ -4215,6 +4215,8 @@ Cada tipo admite una descripción de lo que se espera. Reemplaza al antiguo «Re
 
 **Para el responsable.** El detalle muestra la tarjeta «Confirmación» con cada requisito y su campo; se guardan uno por uno y se pueden cambiar mientras la tarea siga abierta. El botón **«Hecho»** (en esa tarjeta y en la barra del siguiente paso) se habilita cuando están cumplidas todas las confirmaciones y la lista de verificación. Con un toque marca el avance al 100 %, deja un avance «Tarea confirmada como hecha» en el historial y entrega la tarea: a revisión si requiere aprobación, o finalizada si no. Ya no hace falta llenar el formulario de avance para terminar; registrar avances queda como opcional. La tarjeta «Terminar tarea» se retiró.
 
+**Entrega automática al 100 %.** Si el responsable registra un avance al 100 % y no falta ningún requisito (pasos de la lista, confirmaciones, evidencia antigua y revisor definido cuando hay aprobación), la tarea se entrega sola, igual que con «Hecho». Se agregó porque un responsable registró el 100 % tres veces esperando que la tarea se cerrara. Si falta algo, el avance se guarda y la tarea sigue en proceso. Verificado por la API: con pasos pendientes no se entregó; al completar el último paso con avance al 100 % pasó a revisión; una tarea simple quedó finalizada; con una confirmación pendiente no se entregó.
+
 **Para el revisor.** Ve cada confirmación con su valor, y los archivos y fotos aparecen en el visor de la revisión.
 
 **Datos y API:**
