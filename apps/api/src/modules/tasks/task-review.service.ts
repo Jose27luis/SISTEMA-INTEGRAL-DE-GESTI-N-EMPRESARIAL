@@ -6,6 +6,7 @@ import {
   estadoTrasAccion,
   type FinalizacionEntrada,
   type RevisionEntrada,
+  tituloDeConfirmacion,
 } from '@sige/types';
 import type { ContextoCliente, UsuarioAutenticado } from '../../common/auth/authenticated-request';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -54,9 +55,20 @@ export class RevisionTareasService {
         seguimientoEstricto: true,
         porcentajeAvance: true,
         items: { where: { completadoEn: null }, select: { id: true } },
+        confirmaciones: { where: { cumplidaEn: null }, select: { tipo: true, etiqueta: true } },
       },
     });
     const accion = accionDeEnvio(tarea.estado);
+
+    if (accion !== null && tarea.confirmaciones.length > 0) {
+      throw new BadRequestException({
+        mensaje: 'Todavía falta completar la confirmación.',
+        errores: tarea.confirmaciones.map((confirmacion) => ({
+          campo: 'confirmaciones',
+          mensaje: `Falta: ${tituloDeConfirmacion(confirmacion)}.`,
+        })),
+      });
+    }
 
     if (accion !== null && tarea.seguimientoEstricto) {
       const pendientes: { campo: string; mensaje: string }[] = [];
