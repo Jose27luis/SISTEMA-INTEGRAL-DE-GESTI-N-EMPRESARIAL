@@ -16,6 +16,7 @@ interface PropiedadesFormularioTarea {
   clienteInicial: string | null;
   plantilla?: Plantilla | null;
   etapaId?: string | null;
+  usuarioId: string;
 }
 
 function sumarDias(fecha: string, dias: number): string {
@@ -32,6 +33,7 @@ export function FormularioTarea({
   clienteInicial,
   plantilla = null,
   etapaId = null,
+  usuarioId,
 }: PropiedadesFormularioTarea): ReactNode {
   const etapaVinculada = tarea?.etapa?.id ?? etapaId;
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
@@ -59,6 +61,10 @@ export function FormularioTarea({
   const valor = (campo: string, actual: string | null | undefined): string | undefined =>
     estado.valores[campo] ?? actual ?? undefined;
   const otrosUsuarios = opciones.usuarios.filter(({ id }) => id !== responsableId);
+  const candidatosResponsable = opciones.usuarios.filter(({ id }) => id !== usuarioId || tarea?.responsable.id === usuarioId);
+  const candidatosColaborador = otrosUsuarios.filter(
+    ({ id }) => id !== usuarioId || tarea?.colaboradores.some((colaborador) => colaborador.id === usuarioId) === true,
+  );
 
   const alternarColaborador = (id: string, marcado: boolean): void => {
     setColaboradorIds((actuales) => (marcado ? [...actuales, id] : actuales.filter((actual) => actual !== id)));
@@ -206,7 +212,7 @@ export function FormularioTarea({
           <option value="" disabled>
             Seleccione
           </option>
-          {opciones.usuarios.map((usuario) => (
+          {candidatosResponsable.map((usuario) => (
             <option key={usuario.id} value={usuario.id}>
               {usuario.nombre}
             </option>
@@ -214,11 +220,11 @@ export function FormularioTarea({
         </Seleccion>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-tinta">Colaboradores</p>
-          {otrosUsuarios.length === 0 ? (
+          {candidatosColaborador.length === 0 ? (
             <p className="text-sm text-apagado">No hay más usuarios activos.</p>
           ) : (
             <div className="grid max-h-56 gap-2 overflow-y-auto rounded-md border border-borde p-3 sm:grid-cols-2">
-              {otrosUsuarios.map((usuario) => (
+              {candidatosColaborador.map((usuario) => (
                 <Casilla
                   key={usuario.id}
                   id={`colaborador-${usuario.id}`}
