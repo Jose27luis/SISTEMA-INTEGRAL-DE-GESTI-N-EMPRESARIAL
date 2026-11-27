@@ -311,7 +311,7 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
             <Seccion id="avance">
               <Tarjeta
                 titulo="Registrar avance"
-                descripcion="Opcional: para contar cómo va el trabajo. Cada avance queda con su fecha y no se edita."
+                descripcion="Opcional: para contar cómo va el trabajo. Si registra el 100 % y no falta nada, la tarea se entrega sola."
               >
                 <FormularioAvance
                   accion={registrarAvance.bind(null, tarea.id)}
