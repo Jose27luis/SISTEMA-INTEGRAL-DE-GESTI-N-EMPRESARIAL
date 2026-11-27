@@ -8,7 +8,12 @@ import { HashContrasenas } from '../modules/security/password-hasher.service';
 import { esquemaContrasena } from '@sige/types';
 
 const esquemaArgumentos = z.object({
-  nombre: z.string().trim().min(3).max(120),
+  nombre: z
+    .string()
+    .trim()
+    .min(3)
+    .max(120)
+    .transform((valor) => valor.toLocaleUpperCase('es')),
   correo: z.email().trim().toLowerCase(),
   rol: z.string().trim().toUpperCase(),
   contrasena: esquemaContrasena,
