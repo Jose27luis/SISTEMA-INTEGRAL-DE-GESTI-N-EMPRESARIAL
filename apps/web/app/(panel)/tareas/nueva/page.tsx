@@ -218,6 +218,7 @@ export default async function PaginaNuevaTarea({ searchParams }: PropiedadesPagi
             plantillaId={plantilla?.id ?? null}
             etapaId={etapa?.id ?? null}
             claveBorrador={`sige:borrador-tarea:${perfil.usuario.id}${etapa === null ? '' : `:${etapa.id}`}`}
+            usuarioId={perfil.usuario.id}
           />
         )}
       </div>
