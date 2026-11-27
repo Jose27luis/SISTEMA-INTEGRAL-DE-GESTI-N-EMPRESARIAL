@@ -90,9 +90,9 @@ export class RecurrenciaService {
       await this.accesoClientes.asegurarAcceso(usuario, entrada.clienteId, contexto);
     }
 
-    if (entrada.responsableId === usuario.usuarioId) {
-      throw errorCampo('responsableId', 'Quien crea la tarea recurrente no puede ser su responsable: elija a quien la hará.');
-    }
+    // if (entrada.responsableId === usuario.usuarioId) {
+    //   throw errorCampo('responsableId', 'Quien crea la tarea recurrente no puede ser su responsable: elija a quien la hará.');
+    // }
 
     await this.accesoTareas.asegurarParticipante(entrada.responsableId, entrada.clienteId, 'responsableId', this.prisma);
 
