@@ -74,6 +74,7 @@ export default async function PaginaTareasRecurrentes(): Promise<ReactNode> {
                 plantillas={plantillas.datos.map(({ id, nombre }) => ({ id, nombre }))}
                 clientes={opciones.datos.clientes}
                 usuarios={opciones.datos.usuarios}
+                usuarioId={perfil.usuario.id}
                 fechaHoy={fechaHoyEnLima()}
               />
             )
