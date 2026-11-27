@@ -16,6 +16,7 @@ import {
   type PaginaTareas,
   type TareaDetalle,
   type TareaResumen,
+  tituloDeConfirmacion,
 } from '@sige/types';
 import type { UsuarioAutenticado } from '../../common/auth/authenticated-request';
 import { aFechaDb, aFechaIso, aIso, aIsoONulo, fechaHoyEnLima, horaEnLima } from '../../common/dates';
@@ -308,6 +309,10 @@ export class ConsultaTareasService {
         plantilla: { select: { id: true, nombre: true } },
         etapa: { select: { id: true, nombre: true, proyecto: { select: { id: true, codigo: true, nombre: true } } } },
         items: { orderBy: { orden: 'asc' }, include: { completadoPor: { select: { nombre: true } } } },
+        confirmaciones: {
+          orderBy: { orden: 'asc' },
+          include: { archivo: true, cumplidaPor: { select: { nombre: true } } },
+        },
         adjuntos: {
           orderBy: { agregadoEn: 'asc' },
           include: { archivo: true, agregadoPor: { select: { nombre: true } } },
@@ -358,6 +363,23 @@ export class ConsultaTareasService {
       new Date(),
       hoy,
     );
+    const puedeAvanzar = ESTADOS_CON_AVANCE.includes(tarea.estado) && ejecuta && !estadoSeguimiento.esperandoAcuse;
+    const pasosHechos = tarea.items.filter(({ completadoEn }) => completadoEn !== null).length;
+    const requisitos = [
+      ...(tarea.items.length === 0
+        ? []
+        : [
+            {
+              texto: `Lista de verificación completa (${String(pasosHechos)} de ${String(tarea.items.length)})`,
+              cumplido: pasosHechos === tarea.items.length,
+            },
+          ]),
+      ...tarea.confirmaciones.map((confirmacion) => ({
+        texto: tituloDeConfirmacion(confirmacion),
+        cumplido: confirmacion.cumplidaEn !== null,
+      })),
+      ...(tarea.requiereEvidencia ? [{ texto: 'Evidencia adjunta', cumplido: evidenciasAdjuntas > 0 }] : []),
+    ];
 
     return {
       ...aResumenTarea(tarea, hoy),
@@ -494,25 +516,27 @@ export class ConsultaTareasService {
             tarea.prorrogas.some(({ estado }) => estado === 'PENDIENTE') &&
             (tarea.asignadoPorId === usuario.usuarioId || usuario.alcanceGlobal),
         },
-        requisitosEnvio: tarea.seguimientoEstricto
-          ? [
-              { texto: 'Avance al 100 %', cumplido: tarea.porcentajeAvance === 100 },
-              ...(tarea.items.length === 0
-                ? []
-                : [
-                    {
-                      texto: `Lista de verificación completa (${String(tarea.items.filter(({ completadoEn }) => completadoEn !== null).length)} de ${String(tarea.items.length)})`,
-                      cumplido: tarea.items.every(({ completadoEn }) => completadoEn !== null),
-                    },
-                  ]),
-              ...(tarea.requiereEvidencia ? [{ texto: 'Evidencia adjunta', cumplido: evidenciasAdjuntas > 0 }] : []),
-            ]
-          : [],
+        requisitosEnvio: requisitos,
       },
+      confirmaciones: tarea.confirmaciones.map((confirmacion) => ({
+        id: confirmacion.id,
+        tipo: confirmacion.tipo,
+        etiqueta: confirmacion.etiqueta,
+        cumplida: confirmacion.cumplidaEn !== null,
+        valor: confirmacion.valor,
+        archivo:
+          confirmacion.archivo === null
+            ? null
+            : { id: confirmacion.archivo.id, nombre: confirmacion.archivo.nombreOriginal, tamanoBytes: confirmacion.archivo.tamanoBytes },
+        cumplidaPor: confirmacion.cumplidaPor?.nombre ?? null,
+        cumplidaEn: aIsoONulo(confirmacion.cumplidaEn),
+      })),
       acciones: {
+        confirmar: puedeAvanzar && tarea.confirmaciones.length > 0,
+        marcarHecha: puedeAvanzar && requisitos.every(({ cumplido }) => cumplido),
         editar: abierta && gestiona,
         iniciar: tarea.estado === 'PENDIENTE' && ejecuta && !estadoSeguimiento.esperandoAcuse,
-        registrarAvance: ESTADOS_CON_AVANCE.includes(tarea.estado) && ejecuta && !estadoSeguimiento.esperandoAcuse,
+        registrarAvance: puedeAvanzar,
         comentar: true,
         enviar: accionDeEnvio(tarea.estado) !== null && ejecuta,
         revisar:
