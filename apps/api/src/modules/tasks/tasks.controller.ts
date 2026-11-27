@@ -15,6 +15,7 @@ import {
   type AsignacionMasiva,
   type AvanceEntrada,
   type BandejasTareas,
+  type CambioPlazoEntrada,
   type CancelacionEntrada,
   type CargaEquipo,
   type CumplirConfirmacion,
@@ -24,6 +25,7 @@ import {
   type EnvioEntrada,
   esquemaAsignacionMasiva,
   esquemaAvanceEntrada,
+  esquemaCambioPlazoEntrada,
   esquemaCancelacionEntrada,
   esquemaComentarioEntrada,
   esquemaEdicionTarea,
@@ -115,6 +117,20 @@ export class TareasController {
     @Cliente() cliente: ContextoCliente,
   ): Promise<TareaDetalle> {
     await this.seguimiento.acusar(id, usuario, cliente);
+    return this.consulta.obtener(id, usuario);
+  }
+
+  @Post(':id/plazo')
+  @HttpCode(200)
+  @RequierePermiso('tarea:crear')
+  async cambiarPlazo(
+    @Param('id', validarId) id: string,
+    @Body(new ValidacionZod(esquemaCambioPlazoEntrada)) datos: CambioPlazoEntrada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<TareaDetalle> {
+    await this.acceso.obtenerVisible(usuario, id, cliente);
+    await this.gestion.cambiarPlazo(id, datos, usuario, cliente);
     return this.consulta.obtener(id, usuario);
   }
 
