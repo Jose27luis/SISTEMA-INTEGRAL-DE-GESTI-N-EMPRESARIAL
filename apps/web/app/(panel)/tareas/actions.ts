@@ -5,6 +5,7 @@ import {
   esquemaAvanceEntrada,
   esquemaCancelacionEntrada,
   esquemaComentarioEntrada,
+  esquemaCumplirConfirmacion,
   esquemaEdicionTarea,
   esquemaEnvioEntrada,
   esquemaFinalizacionEntrada,
@@ -108,10 +109,55 @@ export async function marcarItem(
   return estadoExitoso(completado ? 'Ítem completado.' : 'Ítem reabierto.');
 }
 
+function leerConfirmaciones(datos: FormData): unknown {
+  try {
+    const crudo: unknown = JSON.parse(leerTexto(datos, 'confirmaciones') || '[]');
+    return crudo;
+  } catch {
+    return null;
+  }
+}
+
+export async function cumplirConfirmacion(
+  id: string,
+  confirmacionId: string,
+  _anterior: EstadoFormulario,
+  datos: FormData,
+): Promise<EstadoFormulario> {
+  if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(confirmacionId).success) {
+    return ERROR_TAREA;
+  }
+
+  const valores = valoresDeFormulario(datos);
+  const entrada = esquemaCumplirConfirmacion.safeParse({
+    valor: leerTexto(datos, 'valor'),
+    subidaId: leerLista(datos, 'subidaIds')[0] ?? '',
+  });
+
+  if (!entrada.success) {
+    return estadoDesdeProblemas(entrada.error.issues, valores);
+  }
+
+  return ejecutarTransicion(id, `confirmaciones/${confirmacionId}`, entrada.data, valores, 'Confirmación guardada.');
+}
+
+export async function marcarHecha(id: string): Promise<EstadoFormulario> {
+  if (!z.uuid().safeParse(id).success) {
+    return ERROR_TAREA;
+  }
+
+  return ejecutarTransicion(id, 'hecho', undefined, {}, 'Tarea marcada como hecha.');
+}
+
 export async function crearTarea(_anterior: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const valores = valoresDeFormulario(datos);
   const responsableIds = leerLista(datos, 'responsableIds');
-  const base = { ...leerTarea(datos), items: leerLista(datos, 'items'), subidaIds: leerLista(datos, 'subidaIds') };
+  const base = {
+    ...leerTarea(datos),
+    items: leerLista(datos, 'items'),
+    subidaIds: leerLista(datos, 'subidaIds'),
+    confirmaciones: leerConfirmaciones(datos),
+  };
 
   if (responsableIds.length > 1) {
     const masiva = esquemaAsignacionMasiva.safeParse({ ...base, responsableIds });
