@@ -136,6 +136,7 @@ interface PropiedadesBarraPaso {
   porcentaje: number;
   acusar?: () => Promise<EstadoFormulario>;
   iniciar?: () => Promise<EstadoFormulario>;
+  hecho?: () => Promise<EstadoFormulario>;
 }
 
 const ICONOS: Record<SiguientePaso['tono'], ReactNode> = {
@@ -145,8 +146,9 @@ const ICONOS: Record<SiguientePaso['tono'], ReactNode> = {
   hecho: <Check aria-hidden="true" className="size-4" strokeWidth={3} />,
 };
 
-export function BarraSiguientePaso({ paso, porcentaje, acusar, iniciar }: PropiedadesBarraPaso): ReactNode {
-  const accionDirecta = paso.clave === 'acusar' ? acusar : paso.clave === 'iniciar' ? iniciar : undefined;
+export function BarraSiguientePaso({ paso, porcentaje, acusar, iniciar, hecho }: PropiedadesBarraPaso): ReactNode {
+  const accionDirecta =
+    paso.clave === 'acusar' ? acusar : paso.clave === 'iniciar' ? iniciar : paso.clave === 'hecho' ? hecho : undefined;
   const alerta = paso.tono === 'alerta';
 
   return (
