@@ -60,6 +60,15 @@ interface PropiedadesConstructor {
   plantillaId: string | null;
   etapaId: string | null;
   claveBorrador: string;
+  usuarioId: string;
+}
+
+function sinQuienAsigna(borrador: Borrador, usuarioId: string): Borrador {
+  return {
+    ...borrador,
+    responsableIds: borrador.responsableIds.filter((id) => id !== usuarioId),
+    colaboradorIds: borrador.colaboradorIds.filter((id) => id !== usuarioId),
+  };
 }
 
 function Seccion({ numero, titulo, descripcion, children, id }: {
@@ -117,13 +126,15 @@ export function ConstructorTarea({
   plantillaId,
   etapaId,
   claveBorrador,
+  usuarioId,
 }: PropiedadesConstructor): ReactNode {
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
-  const [datos, setDatos] = useState<Borrador>(inicial);
-  const [multiple, setMultiple] = useState(inicial.responsableIds.length > 1);
+  const [datos, setDatos] = useState<Borrador>(() => sinQuienAsigna(inicial, usuarioId));
+  const [multiple, setMultiple] = useState(inicial.responsableIds.filter((id) => id !== usuarioId).length > 1);
   const [recuperable, setRecuperable] = useState<z.infer<typeof esquemaGuardado> | null>(null);
   const modificado = useRef(false);
   const nombres = useMemo(() => new Map(carga.personas.map(({ id, nombre }) => [id, nombre])), [carga.personas]);
+  const asignables = useMemo(() => carga.personas.filter(({ id }) => id !== usuarioId), [carga.personas, usuarioId]);
 
   useEffect(() => {
     if (origen !== 'nuevo') {
@@ -244,7 +255,7 @@ export function ConstructorTarea({
               <button
                 type="button"
                 onClick={() => {
-                  setDatos(recuperable.datos);
+                  setDatos(sinQuienAsigna(recuperable.datos, usuarioId));
                   setMultiple(recuperable.datos.responsableIds.length > 1);
                   setRecuperable(null);
                   modificado.current = true;
@@ -360,7 +371,7 @@ export function ConstructorTarea({
           numero={2}
           id="seccion-responsable"
           titulo="Quién lo hace"
-          descripcion="La carga incluye todas las tareas abiertas de cada persona."
+          descripcion="La carga incluye todas las tareas abiertas de cada persona. Usted no aparece: quien asigna no se asigna la tarea a sí mismo."
         >
           <div className="flex flex-col gap-5">
             <div role="radiogroup" aria-label="Modo de asignación" className="inline-flex self-start rounded-lg bg-fondo p-1">
@@ -395,14 +406,14 @@ export function ConstructorTarea({
               </p>
             ) : null}
             <SelectorEquipo
-              personas={carga.personas}
+              personas={asignables}
               seleccionados={datos.responsableIds}
               multiple={multiple}
               onCambiar={elegirResponsables}
               error={errorResponsable}
             />
             <SelectorColaboradores
-              personas={carga.personas}
+              personas={asignables}
               excluidos={datos.responsableIds}
               seleccionados={datos.colaboradorIds}
               onCambiar={(ids) => {
