@@ -3,6 +3,7 @@
 import {
   esquemaAsignacionMasiva,
   esquemaAvanceEntrada,
+  esquemaCambioPlazoEntrada,
   esquemaCancelacionEntrada,
   esquemaComentarioEntrada,
   esquemaCumplirConfirmacion,
@@ -141,6 +142,25 @@ export async function cumplirConfirmacion(
   return ejecutarTransicion(id, `confirmaciones/${confirmacionId}`, entrada.data, valores, 'Confirmación guardada.');
 }
 
+export async function cambiarPlazo(id: string, _anterior: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  if (!z.uuid().safeParse(id).success) {
+    return ERROR_TAREA;
+  }
+
+  const valores = valoresDeFormulario(datos);
+  const entrada = esquemaCambioPlazoEntrada.safeParse({
+    fechaLimite: leerTexto(datos, 'fechaLimite'),
+    horaLimite: leerTexto(datos, 'horaLimite'),
+    motivo: leerTexto(datos, 'motivo'),
+  });
+
+  if (!entrada.success) {
+    return estadoDesdeProblemas(entrada.error.issues, valores);
+  }
+
+  return ejecutarTransicion(id, 'plazo', entrada.data, valores, 'Plazo actualizado. El responsable recibió el aviso.');
+}
+
 export async function marcarHecha(id: string): Promise<EstadoFormulario> {
   if (!z.uuid().safeParse(id).success) {
     return ERROR_TAREA;
@@ -212,7 +232,11 @@ export async function editarTarea(
   }
 
   const valores = valoresDeFormulario(datos);
-  const entrada = esquemaEdicionTarea.safeParse({ ...leerTarea(datos), version: leerTexto(datos, 'version') });
+  const entrada = esquemaEdicionTarea.safeParse({
+    ...leerTarea(datos),
+    version: leerTexto(datos, 'version'),
+    motivoPlazo: leerTexto(datos, 'motivoPlazo'),
+  });
 
   if (!entrada.success) {
     return estadoDesdeProblemas(entrada.error.issues, valores);
