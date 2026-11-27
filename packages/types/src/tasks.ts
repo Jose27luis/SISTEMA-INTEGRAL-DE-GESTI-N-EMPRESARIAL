@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { esquemaReferenciaCatalogo } from './catalogs';
 import { esquemaMetadatosPagina } from './common';
+import { esquemaConfirmacionTarea, esquemaListaConfirmaciones } from './task-confirmations';
 import { esquemaEstadoTarea, esquemaHoraOpcional } from './task-states';
 import { esquemaSemaforo, esquemaSeguimientoTarea } from './task-tracking';
 import { esquemaListaSubidas } from './uploads';
@@ -131,7 +132,7 @@ function validarReglasComunes(
 }
 
 export const esquemaTareaEntrada = esquemaBaseTarea
-  .extend({ subidaIds: esquemaListaSubidas })
+  .extend({ subidaIds: esquemaListaSubidas, confirmaciones: esquemaListaConfirmaciones })
   .superRefine(validarReglasTarea);
 
 export const MAXIMO_RESPONSABLES_LOTE = 20;
@@ -140,6 +141,7 @@ export const esquemaAsignacionMasiva = esquemaBaseTarea
   .omit({ responsableId: true })
   .extend({
     subidaIds: esquemaListaSubidas,
+    confirmaciones: esquemaListaConfirmaciones,
     responsableIds: z
       .array(z.uuid())
       .min(2, 'Elija al menos dos responsables para asignar a varias personas.')
@@ -308,6 +310,7 @@ export const esquemaTareaDetalle = esquemaTareaResumen.extend({
   rondas: z.array(esquemaRondaRevision),
   evidenciasAdjuntas: z.number().int().nonnegative(),
   seguimiento: esquemaSeguimientoTarea,
+  confirmaciones: z.array(esquemaConfirmacionTarea),
   acciones: z.object({
     editar: z.boolean(),
     iniciar: z.boolean(),
@@ -317,6 +320,8 @@ export const esquemaTareaDetalle = esquemaTareaResumen.extend({
     revisar: z.boolean(),
     finalizar: z.boolean(),
     cancelar: z.boolean(),
+    confirmar: z.boolean(),
+    marcarHecha: z.boolean(),
   }),
 });
 
