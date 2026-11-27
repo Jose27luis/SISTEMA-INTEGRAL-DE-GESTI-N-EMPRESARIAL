@@ -284,6 +284,11 @@ export class TareasController {
       usuario,
       cliente,
     );
+
+    if (datos.porcentaje === 100) {
+      await this.confirmaciones.entregarSiCompleta(id, usuario, cliente);
+    }
+
     return this.consulta.obtener(id, usuario);
   }
 
