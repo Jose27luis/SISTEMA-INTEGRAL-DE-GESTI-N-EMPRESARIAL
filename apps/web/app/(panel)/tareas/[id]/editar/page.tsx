@@ -68,6 +68,7 @@ export default async function PaginaEditarTarea({ params }: PropiedadesPaginaEdi
             tarea={tarea.datos}
             fechaHoy={fechaHoyEnLima()}
             clienteInicial={null}
+            usuarioId={perfil.usuario.id}
           />
         </Tarjeta>
       ) : (
