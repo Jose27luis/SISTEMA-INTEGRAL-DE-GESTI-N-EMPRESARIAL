@@ -103,10 +103,11 @@ export default async function PaginaNuevaTarea({ searchParams }: PropiedadesPagi
     colaboradorIds: [],
     revisorId: '',
     requiereAprobacion: false,
-    requiereEvidencia: false,
-    evidenciaRequerida: '',
+    confirmaciones: [],
     items: [],
   };
+  const archivoRequerido = (requiere: boolean, descripcion: string | null): Borrador['confirmaciones'] =>
+    requiere ? [{ tipo: 'ARCHIVO', etiqueta: (descripcion ?? '').slice(0, 120) }] : [];
 
   if (plantilla !== null) {
     inicial = {
@@ -116,8 +117,7 @@ export default async function PaginaNuevaTarea({ searchParams }: PropiedadesPagi
       prioridad: plantilla.prioridad,
       fechaLimite: sumarDias(hoy, plantilla.diasPlazo),
       requiereAprobacion: plantilla.requiereAprobacion,
-      requiereEvidencia: plantilla.requiereEvidencia,
-      evidenciaRequerida: plantilla.evidenciaRequerida ?? '',
+      confirmaciones: archivoRequerido(plantilla.requiereEvidencia, plantilla.evidenciaRequerida),
       items: plantilla.items,
     };
   }
@@ -138,8 +138,10 @@ export default async function PaginaNuevaTarea({ searchParams }: PropiedadesPagi
       colaboradorIds: duplicada.colaboradores.map(({ id }) => id),
       revisorId: duplicada.revisor?.id ?? '',
       requiereAprobacion: duplicada.requiereAprobacion,
-      requiereEvidencia: duplicada.requiereEvidencia,
-      evidenciaRequerida: duplicada.evidenciaRequerida ?? '',
+      confirmaciones:
+        duplicada.confirmaciones.length > 0
+          ? duplicada.confirmaciones.map(({ tipo, etiqueta }) => ({ tipo, etiqueta: etiqueta ?? '' }))
+          : archivoRequerido(duplicada.requiereEvidencia, duplicada.evidenciaRequerida),
       items: duplicada.items.map(({ texto }) => texto),
     };
   }
