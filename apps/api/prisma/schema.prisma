@@ -104,6 +104,7 @@ model Usuario {
   prorrogasSolicitadas    ProrrogaTarea[]      @relation("SolicitanteDeProrroga")
   prorrogasResueltas      ProrrogaTarea[]      @relation("ResolutorDeProrroga")
   adjuntosTarea           AdjuntoTarea[]       @relation("AutorDeAdjuntoTarea")
+  confirmacionesCumplidas ConfirmacionTarea[]
 
   @@map("usuarios")
 }
@@ -526,6 +527,7 @@ model Tarea {
   etapa         EtapaProyecto?     @relation(fields: [etapaId], references: [id])
   prorrogas     ProrrogaTarea[]
   adjuntos      AdjuntoTarea[]
+  confirmaciones ConfirmacionTarea[]
 
   @@index([seguimientoEstricto, estado], map: "tareas_seguimiento_idx")
 
@@ -634,6 +636,7 @@ model Archivo {
   comprobantesEgreso Egreso[]
   entregables        Entregable[]
   adjuntosTarea      AdjuntoTarea[]
+  confirmacionesTarea ConfirmacionTarea[]
   vistaPrevia        VistaPrevia?
   subida             Subida?
 
@@ -1480,4 +1483,32 @@ model AdjuntoTarea {
   @@unique([tareaId, archivoId])
   @@index([archivoId])
   @@map("adjuntos_tarea")
+}
+
+enum TipoConfirmacion {
+  ARCHIVO
+  FOTO
+  NOTA
+  DATO
+  ENLACE
+}
+
+model ConfirmacionTarea {
+  id            String           @id @default(uuid()) @db.Uuid
+  tareaId       String           @map("tarea_id") @db.Uuid
+  tipo          TipoConfirmacion
+  etiqueta      String?
+  orden         Int
+  valor         String?
+  archivoId     String?          @map("archivo_id") @db.Uuid
+  cumplidaEn    DateTime?        @map("cumplida_en") @db.Timestamptz(3)
+  cumplidaPorId String?          @map("cumplida_por_id") @db.Uuid
+
+  tarea       Tarea    @relation(fields: [tareaId], references: [id])
+  archivo     Archivo? @relation(fields: [archivoId], references: [id])
+  cumplidaPor Usuario? @relation(fields: [cumplidaPorId], references: [id])
+
+  @@unique([tareaId, orden])
+  @@index([archivoId])
+  @@map("confirmaciones_tarea")
 }
