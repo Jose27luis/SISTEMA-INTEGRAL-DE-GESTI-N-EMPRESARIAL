@@ -17,6 +17,8 @@ import {
   type BandejasTareas,
   type CancelacionEntrada,
   type CargaEquipo,
+  type CumplirConfirmacion,
+  esquemaCumplirConfirmacion,
   type ComentarioEntrada,
   type EdicionTarea,
   type EnvioEntrada,
@@ -56,6 +58,7 @@ import { Cliente, RequierePermiso, UsuarioActual } from '../../common/auth/decor
 import { ValidacionZod } from '../../common/validation/zod-validation.pipe';
 import { AccesoTareasService } from './task-access.service';
 import { ListaVerificacionService } from './task-checklist.service';
+import { ConfirmacionesTareaService } from './task-confirmations.service';
 import { AvancesTareaService } from './task-progress.service';
 import { RevisionTareasService } from './task-review.service';
 import { SeguimientoTareasService } from './task-tracking.service';
@@ -74,7 +77,34 @@ export class TareasController {
     private readonly revision: RevisionTareasService,
     private readonly lista: ListaVerificacionService,
     private readonly seguimiento: SeguimientoTareasService,
+    private readonly confirmaciones: ConfirmacionesTareaService,
   ) {}
+
+  @Post(':id/confirmaciones/:confirmacionId')
+  @HttpCode(200)
+  @RequierePermiso('tarea:ver')
+  async cumplirConfirmacion(
+    @Param('id', validarId) id: string,
+    @Param('confirmacionId', validarId) confirmacionId: string,
+    @Body(new ValidacionZod(esquemaCumplirConfirmacion)) datos: CumplirConfirmacion,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<TareaDetalle> {
+    await this.confirmaciones.cumplir(id, confirmacionId, datos, usuario, cliente);
+    return this.consulta.obtener(id, usuario);
+  }
+
+  @Post(':id/hecho')
+  @HttpCode(200)
+  @RequierePermiso('tarea:ver')
+  async marcarHecha(
+    @Param('id', validarId) id: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<TareaDetalle> {
+    await this.confirmaciones.marcarHecha(id, usuario, cliente);
+    return this.consulta.obtener(id, usuario);
+  }
 
   @Post(':id/acuse')
   @HttpCode(200)
