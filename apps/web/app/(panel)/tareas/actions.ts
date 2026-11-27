@@ -300,8 +300,19 @@ export async function registrarAvance(
   }
 
   const adjuntos = entrada.data.subidaIds.length;
+  const entregada = resultado.datos.estado === 'EN_REVISION' || resultado.datos.estado === 'FINALIZADA';
   revalidatePath('/tareas', 'layout');
   revalidatePath('/mi-trabajo');
+  revalidatePath('/por-revisar');
+
+  if (entregada) {
+    return estadoExitoso(
+      resultado.datos.estado === 'EN_REVISION'
+        ? 'Avance al 100 % registrado: la tarea se entregó y pasó a revisión.'
+        : 'Avance al 100 % registrado: la tarea quedó terminada.',
+    );
+  }
+
   return estadoExitoso(
     adjuntos === 0
       ? 'Avance registrado.'
