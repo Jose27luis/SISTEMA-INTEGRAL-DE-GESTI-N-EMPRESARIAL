@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  accionDeEnvio,
   CONFIRMACIONES_CON_ARCHIVO,
   type CumplirConfirmacion,
   errorDeValorConfirmacion,
@@ -185,5 +186,41 @@ export class ConfirmacionesTareaService {
     }
 
     await this.revision.enviar(tareaId, { comentario: null }, usuario, contexto);
+  }
+
+  async entregarSiCompleta(tareaId: string, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<boolean> {
+    const tarea = await this.prisma.tarea.findUniqueOrThrow({
+      where: { id: tareaId },
+      select: {
+        estado: true,
+        porcentajeAvance: true,
+        requiereAprobacion: true,
+        revisorId: true,
+        requiereEvidencia: true,
+        _count: {
+          select: {
+            items: { where: { completadoEn: null } },
+            confirmaciones: { where: { cumplidaEn: null } },
+          },
+        },
+      },
+    });
+
+    if (
+      accionDeEnvio(tarea.estado) === null ||
+      tarea.porcentajeAvance < 100 ||
+      tarea._count.items > 0 ||
+      tarea._count.confirmaciones > 0 ||
+      (tarea.requiereAprobacion && tarea.revisorId === null)
+    ) {
+      return false;
+    }
+
+    if (tarea.requiereEvidencia && (await this.prisma.evidencia.count({ where: { avance: { tareaId } } })) === 0) {
+      return false;
+    }
+
+    await this.revision.enviar(tareaId, { comentario: null }, usuario, contexto);
+    return true;
   }
 }
