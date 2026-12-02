@@ -20,6 +20,12 @@ export interface SesionCreada {
 export interface SesionValida {
   sesionId: string;
   usuario: Usuario;
+  suplantadoPorId: string | null;
+}
+
+export interface OrigenAccesoMaestro {
+  sesionId: string;
+  usuarioId: string;
 }
 
 @Injectable()
@@ -56,14 +62,57 @@ export class SesionesService {
     return { sesionId: sesion.id, token, expiraEn };
   }
 
+  async crearAccesoMaestro(
+    usuarioId: string,
+    origen: OrigenAccesoMaestro,
+    cliente: ContextoCliente,
+    db: ClienteBaseDatos = this.prisma,
+  ): Promise<SesionCreada> {
+    const sesionOrigen = await db.sesion.findUniqueOrThrow({ where: { id: origen.sesionId } });
+
+    await db.sesion.updateMany({
+      where: { sesionOrigenId: origen.sesionId, revocadaEn: null },
+      data: {
+        revocadaEn: new Date(),
+        revocadaPorId: origen.usuarioId,
+        motivoRevocacion: 'Reemplazado por otro acceso maestro',
+      },
+    });
+
+    const token = generarTokenSesion();
+    const sesion = await db.sesion.create({
+      data: {
+        usuarioId,
+        hashToken: resumirSecreto(token),
+        ip: cliente.ip,
+        agenteUsuario: cliente.agenteUsuario,
+        expiraEn: sesionOrigen.expiraEn,
+        suplantadaPorId: origen.usuarioId,
+        sesionOrigenId: origen.sesionId,
+      },
+    });
+
+    return { sesionId: sesion.id, token, expiraEn: sesion.expiraEn };
+  }
+
   async validar(token: string): Promise<SesionValida | null> {
     const ahora = new Date();
     const sesion = await this.prisma.sesion.findUnique({
       where: { hashToken: resumirSecreto(token) },
-      include: { usuario: true },
+      include: { usuario: true, sesionOrigen: { include: { usuario: true } } },
     });
 
     if (sesion === null || sesion.revocadaEn !== null || !sesion.usuario.activo) {
+      return null;
+    }
+
+    if (
+      sesion.suplantadaPorId !== null &&
+      (sesion.sesionOrigen === null ||
+        sesion.sesionOrigen.revocadaEn !== null ||
+        sesion.sesionOrigen.expiraEn.getTime() <= ahora.getTime() ||
+        !sesion.sesionOrigen.usuario.activo)
+    ) {
       return null;
     }
 
@@ -85,7 +134,11 @@ export class SesionesService {
       await this.prisma.sesion.update({ where: { id: sesion.id }, data: { ultimoUso: ahora } });
     }
 
-    return { sesionId: sesion.id, usuario: sesion.usuario };
+    if (sesion.sesionOrigen !== null && inactiva > INTERVALO_ACTUALIZACION_USO_MS) {
+      await this.prisma.sesion.update({ where: { id: sesion.sesionOrigen.id }, data: { ultimoUso: ahora } });
+    }
+
+    return { sesionId: sesion.id, usuario: sesion.usuario, suplantadoPorId: sesion.suplantadaPorId };
   }
 
   async listarVigentes(usuarioId: string, sesionActualId: string | null): Promise<SesionResumen[]> {
@@ -94,6 +147,7 @@ export class SesionesService {
       where: {
         usuarioId,
         revocadaEn: null,
+        suplantadaPorId: null,
         expiraEn: { gt: new Date(ahora) },
         ultimoUso: { gt: new Date(ahora - this.inactividadMs) },
       },
