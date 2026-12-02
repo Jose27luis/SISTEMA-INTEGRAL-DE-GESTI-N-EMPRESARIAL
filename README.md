@@ -4256,6 +4256,24 @@ Las obligaciones del cliente quedan como estaban: quien las configura puede ser 
 
 **Verificación por la API** en el entorno de prueba: al editar se rechazó que el gerente se pusiera de responsable, que otro gerente pusiera de responsable o colaborador a quien asignó, y que se pusiera a sí mismo; una edición válida se guardó. La regla recurrente para quien la crea se rechazó y para otra persona se guardó.
 
+### 12.31 Imágenes de Inicio por rol
+
+Pedido de Gerencia (02/12/2026): mostrar en Inicio, en un cuadro, imágenes con contenido para el rol de cada usuario, y administrarlas desde Personal.
+
+**En Inicio.** Si el rol del usuario tiene imágenes publicadas, ocupan la columna derecha junto a «Actividad del periodo» (donde estaba «Tareas abiertas»), y «Tareas abiertas» baja junto a «Atención inmediata». Si no tiene ninguna, Inicio queda como antes. Varias imágenes pasan en carrusel cada 7 segundos (se detiene al pasar el cursor o con el teclado, y no avanza solo si el usuario pidió reducir el movimiento), con flechas, puntos y un botón para verla completa. Debajo van el título, el texto y «Ver más» si tiene enlace.
+
+**En Personal** (quien tiene `personal:gestionar`): sección «Imágenes de Inicio» arriba de la lista de trabajadores, con «Nueva imagen», tarjetas con vista previa, roles y enlace, «Editar» (cambiar la imagen es opcional) y «Retirar». Retirar no borra nada: la imagen pasa a «Retiradas», desde donde se puede volver a publicar.
+
+**Cada publicación lleva:** imagen (PNG, JPG o WEBP, obligatoria), título, texto corto y enlace (opcionales; el enlace es `https://…` o una ruta del sistema como `/tareas`), y los roles que la ven o «Todos los roles».
+
+**Acceso a la imagen:** solo la ven quienes tienen un rol al que va dirigida mientras esté publicada, y quienes gestionan Personal. Un usuario de otro rol recibe «No tiene acceso» y queda registrado en la auditoría.
+
+**Datos y API:**
+- Migración `20261209120000_publicaciones_de_inicio`: tabla `publicaciones_inicio` (imagen, título, texto, enlace, `para_todos`, `rol_ids`, quién la creó, quién y cuándo la retiró) con validaciones de destinatarios y enlace.
+- `GET /publicaciones-inicio/mias` (las del usuario), `GET /publicaciones-inicio`, `POST /publicaciones-inicio`, `PUT /publicaciones-inicio/:id`, `POST /publicaciones-inicio/:id/retiro` y `POST /publicaciones-inicio/:id/publicacion` (estas con `personal:gestionar`). Todo queda en la auditoría.
+
+**Verificación por la API** en el entorno de prueba: se rechazaron una publicación sin roles, un enlace `javascript:`, un archivo que no era imagen y el intento de publicar de una usuaria de Contabilidad. Una imagen para Contabilidad la vio la usuaria de Contabilidad y no la de Comercial (la imagen le devolvió 403); al sumar Comercial la vio. Con otra para todos, ambas vieron dos. Al retirar la primera dejó de verse y su imagen devolvió 403; retirarla otra vez avisó que ya estaba retirada; volver a publicarla funcionó. Las páginas Inicio y Personal se generaron con las secciones nuevas. La interfaz la revisa el usuario.
+
 ---
 
 ## Licencia y titularidad
