@@ -4285,6 +4285,8 @@ Corrección de Gerencia (02/12/2026) sobre §12.31: las imágenes se suben **en 
 
 **Verificación por la API** en el entorno de prueba, con dos personas del mismo rol: la imagen dirigida a una solo la vio ella (la otra recibió 403 al abrirla y en su Inicio siguió «Tareas abiertas»); el listado de la ficha de cada una mostró solo lo suyo; editar con otra imagen, enlace y texto se reflejó en su Inicio; retirar y volver a publicar funcionó. La ficha mostró la sección con el menú de acciones y la lista de Personal ya no la muestra. La interfaz la revisa el usuario.
 
+**Ajuste del 02/12/2026 (imagen completa y vista previa):** la imagen se recortaba. Ahora el carrusel ocupa todo el ancho de Inicio, arriba de los indicadores, con la imagen completa (sin recortes, hasta unos 36 rem de alto) sobre un fondo difuminado de la misma imagen, y el título, el texto y «Ver más» a su lado; en pantallas angostas van debajo. «Tareas abiertas» volvió junto a «Actividad del periodo» y «Atención inmediata» volvió a todo el ancho. El formulario de la ficha muestra una **vista previa** igual a la de Inicio, que se actualiza al elegir la imagen y al escribir; al editar parte de la imagen actual. Las miniaturas de la ficha también muestran la imagen completa. `CargadorArchivos` acepta `alElegir` para conocer el archivo elegido.
+
 ### 12.33 Acceso maestro
 
 Pedido de Gerencia (02/12/2026): entrar al sistema como cualquier trabajador para ver y hacer lo que esa persona ve y hace.
