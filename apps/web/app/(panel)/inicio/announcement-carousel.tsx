@@ -24,6 +24,77 @@ function EnlacePublicacion({ enlace, children, className }: { enlace: string; ch
   );
 }
 
+export function DiapositivaComunicado({
+  imagen,
+  titulo,
+  texto,
+  enlace,
+  alAmpliar,
+  controles,
+  pie,
+  enlaceActivo = true,
+}: {
+  imagen: string;
+  titulo: string | null;
+  texto: string | null;
+  enlace: string | null;
+  alAmpliar?: () => void;
+  controles?: ReactNode;
+  pie?: ReactNode;
+  enlaceActivo?: boolean;
+}): ReactNode {
+  return (
+    <div className="@container min-w-0">
+      <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-marino @3xl:aspect-auto @3xl:h-[min(62vh,36rem)]">
+        <img
+          src={imagen}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl"
+        />
+        <img
+          key={imagen}
+          src={imagen}
+          alt={titulo ?? 'Comunicado'}
+          className="relative size-full object-contain motion-safe:animate-entrar"
+        />
+        {alAmpliar === undefined ? null : (
+          <button
+            type="button"
+            onClick={alAmpliar}
+            className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-marino/70 text-superficie backdrop-blur transition-colors hover:bg-marino"
+          >
+            <Expand aria-hidden="true" className="size-4" />
+            <span className="sr-only">Ver la imagen completa</span>
+          </button>
+        )}
+        {controles}
+      </div>
+      <div className="flex min-w-0 flex-col gap-3 p-5 sm:p-6">
+        {titulo === null ? null : <p className="text-lg font-semibold break-words text-marino">{titulo}</p>}
+        {texto === null ? null : <p className="text-sm break-words whitespace-pre-line text-apagado">{texto}</p>}
+        {enlace === null ? null : enlaceActivo ? (
+          <EnlacePublicacion
+            enlace={enlace}
+            className="inline-flex items-center gap-1 self-start text-sm font-semibold text-marino-claro hover:underline"
+          >
+            Ver más
+            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+          </EnlacePublicacion>
+        ) : (
+          <span className="inline-flex items-center gap-1 self-start text-sm font-semibold text-marino-claro">
+            Ver más
+            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+          </span>
+        )}
+        {pie}
+      </div>
+      </div>
+    </div>
+  );
+}
+
 export function CarruselPublicaciones({ publicaciones }: { publicaciones: PublicacionInicio[] }): ReactNode {
   const [actual, setActual] = useState(0);
   const [pausado, setPausado] = useState(false);
@@ -69,7 +140,7 @@ export function CarruselPublicaciones({ publicaciones }: { publicaciones: Public
     <section
       aria-roledescription="carrusel"
       aria-label="Comunicados"
-      className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-borde bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)]"
+      className="min-w-0 overflow-hidden rounded-xl border border-borde bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)]"
       onMouseEnter={() => {
         setPausado(true);
       }}
@@ -90,91 +161,66 @@ export function CarruselPublicaciones({ publicaciones }: { publicaciones: Public
         }
       }}
     >
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-fondo">
-        {publicaciones.map((elemento, indice) => (
-          <img
-            key={elemento.id}
-            src={`/archivos/${elemento.archivoId}`}
-            alt={elemento.titulo ?? 'Comunicado'}
-            loading={indice === 0 ? 'eager' : 'lazy'}
-            aria-hidden={indice !== actual}
-            className={cn(
-              'absolute inset-0 size-full object-cover transition-opacity duration-700 ease-out',
-              indice === actual ? 'opacity-100' : 'opacity-0',
-            )}
-          />
-        ))}
-        <button
-          type="button"
-          onClick={() => {
+      <div aria-live={pausado ? 'polite' : 'off'}>
+        <DiapositivaComunicado
+          imagen={`/archivos/${publicacion.archivoId}`}
+          titulo={publicacion.titulo}
+          texto={publicacion.texto}
+          enlace={publicacion.enlace}
+          alAmpliar={() => {
             setAmpliada(true);
           }}
-          className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-marino/70 text-superficie backdrop-blur transition-colors hover:bg-marino"
-        >
-          <Expand aria-hidden="true" className="size-4" />
-          <span className="sr-only">Ver la imagen completa</span>
-        </button>
-        {total > 1 ? (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                mover(-1);
-              }}
-              className="absolute top-1/2 left-2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-superficie/85 text-marino shadow-sm backdrop-blur transition-colors hover:bg-superficie"
-            >
-              <ChevronLeft aria-hidden="true" className="size-5" />
-              <span className="sr-only">Anterior</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                mover(1);
-              }}
-              className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-superficie/85 text-marino shadow-sm backdrop-blur transition-colors hover:bg-superficie"
-            >
-              <ChevronRight aria-hidden="true" className="size-5" />
-              <span className="sr-only">Siguiente</span>
-            </button>
-          </>
-        ) : null}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5" aria-live={pausado ? 'polite' : 'off'}>
-        {publicacion.titulo === null ? null : <p className="font-semibold break-words text-marino">{publicacion.titulo}</p>}
-        {publicacion.texto === null ? null : (
-          <p className="text-sm break-words whitespace-pre-line text-apagado">{publicacion.texto}</p>
-        )}
-        {publicacion.enlace === null ? null : (
-          <EnlacePublicacion
-            enlace={publicacion.enlace}
-            className="inline-flex items-center gap-1 self-start text-sm font-semibold text-marino-claro hover:underline"
-          >
-            Ver más
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
-          </EnlacePublicacion>
-        )}
-        {total > 1 ? (
-          <div className="mt-auto flex items-center justify-center gap-1.5 pt-2">
-            {publicaciones.map((elemento, indice) => (
-              <button
-                key={elemento.id}
-                type="button"
-                aria-current={indice === actual}
-                onClick={() => {
-                  setActual(indice);
-                }}
-                className={cn(
-                  'h-2 rounded-full transition-all duration-300',
-                  indice === actual ? 'w-6 bg-marino' : 'w-2 bg-borde hover:bg-marino-claro',
-                )}
-              >
-                <span className="sr-only">
-                  Comunicado {indice + 1} de {total}
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : null}
+          controles={
+            total > 1 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    mover(-1);
+                  }}
+                  className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-superficie/85 text-marino shadow-sm backdrop-blur transition-colors hover:bg-superficie"
+                >
+                  <ChevronLeft aria-hidden="true" className="size-5" />
+                  <span className="sr-only">Anterior</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    mover(1);
+                  }}
+                  className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-superficie/85 text-marino shadow-sm backdrop-blur transition-colors hover:bg-superficie"
+                >
+                  <ChevronRight aria-hidden="true" className="size-5" />
+                  <span className="sr-only">Siguiente</span>
+                </button>
+              </>
+            ) : null
+          }
+          pie={
+            total > 1 ? (
+              <div className="mt-auto flex items-center gap-1.5 pt-2">
+                {publicaciones.map((elemento, indice) => (
+                  <button
+                    key={elemento.id}
+                    type="button"
+                    aria-current={indice === actual}
+                    onClick={() => {
+                      setActual(indice);
+                    }}
+                    className={cn(
+                      'h-2 rounded-full transition-all duration-300',
+                      indice === actual ? 'w-6 bg-marino' : 'w-2 bg-borde hover:bg-marino-claro',
+                    )}
+                  >
+                    <span className="sr-only">
+                      Comunicado {indice + 1} de {total}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null
+          }
+        />
       </div>
       <dialog
         ref={dialogo}
