@@ -1,9 +1,11 @@
 import {
+  type DistribucionAbiertas,
   esquemaIndicadoresDocumentales,
   esquemaIndicadoresFinancieros,
   esquemaIndicadoresProyectos,
   esquemaIndicadoresTributarios,
   esquemaOpcionesTarea,
+  esquemaPublicacionInicio,
   esquemaTablero,
   ETIQUETAS_ESTADO_TAREA,
 } from '@sige/types';
@@ -29,6 +31,7 @@ import {
 import { navegacionPermitida } from '@/lib/navigation';
 import { leerRango } from '@/lib/periods';
 import { obtenerPerfil, tienePermiso } from '@/lib/profile';
+import { CarruselPublicaciones } from './announcement-carousel';
 import { CuadroAtencion } from './attention-table';
 import { GraficoActividad, GraficoCarga, GraficoFinanzas } from './dashboard-charts';
 
@@ -121,6 +124,62 @@ function Panel({
   );
 }
 
+function PanelTareasAbiertas({
+  abiertas,
+  enlaceTareas,
+}: {
+  abiertas: DistribucionAbiertas;
+  enlaceTareas: (extra: Record<string, string>) => string;
+}): ReactNode {
+  const maximo = Math.max(1, ...abiertas.porEstado.map((fila) => fila.cantidad));
+
+  return (
+    <Panel titulo="Tareas abiertas" descripcion="Según su fecha límite y en qué estado están.">
+      <div className="flex flex-col gap-5">
+        <BarraSegmentada
+          descripcion="Tareas abiertas por plazo"
+          segmentos={[
+            { clave: 'aTiempo', nombre: 'A tiempo', color: '#008945', valor: abiertas.aTiempo },
+            { clave: 'porVencer', nombre: 'Por vencer', color: '#d9a400', valor: abiertas.porVencer },
+            {
+              clave: 'vencidas',
+              nombre: 'Vencidas',
+              color: '#b3261e',
+              valor: abiertas.vencidas,
+              enlace: enlaceTareas({ atrasadas: 'si' }),
+            },
+          ]}
+        />
+        {abiertas.porEstado.length === 0 ? null : (
+          <table className="w-full text-sm">
+            <caption className="sr-only">Tareas abiertas por estado</caption>
+            <tbody className="divide-y divide-borde">
+              {abiertas.porEstado.map(({ estado, cantidad }) => (
+                <tr key={estado}>
+                  <th scope="row" className="py-2 pr-3 text-left font-medium text-tinta">
+                    <Link href={enlaceTareas({ estado })} className="hover:text-marino-claro hover:underline">
+                      {ETIQUETAS_ESTADO_TAREA[estado]}
+                    </Link>
+                  </th>
+                  <td className="w-full py-2 pr-3">
+                    <span className="block h-1.5 rounded-full bg-fondo">
+                      <span
+                        className="block h-full origin-left rounded-full bg-marino-claro motion-safe:animate-crecer-x"
+                        style={{ width: `${String((cantidad / maximo) * 100)}%` }}
+                      />
+                    </span>
+                  </td>
+                  <td className="py-2 text-right font-semibold tabular-nums">{cantidad}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 function AccesosDirectos({ rutas }: { rutas: { ruta: string; etiqueta: string }[] }): ReactNode {
   return (
     <Tarjeta titulo="Accesos directos">
@@ -181,7 +240,7 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
     consulta.set('usuarioId', usuarioId);
   }
 
-  const [tablero, areas, opciones, tributario, documental, financiero, proyectos] = await Promise.all([
+  const [tablero, areas, opciones, tributario, documental, financiero, proyectos, comunicados] = await Promise.all([
     solicitarApi(`/tablero?${consulta.toString()}`, { esquema: esquemaTablero }),
     verEquipo ? opcionesCatalogo('areas') : Promise.resolve(undefined),
     verEquipo ? solicitarApi('/tareas/opciones', { esquema: esquemaOpcionesTarea }) : Promise.resolve(null),
@@ -197,7 +256,9 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
     tienePermiso(perfil, 'proyecto:ver')
       ? solicitarApi('/proyectos/indicadores', { esquema: esquemaIndicadoresProyectos })
       : Promise.resolve(null),
+    solicitarApi('/publicaciones-inicio/mias', { esquema: esquemaPublicacionInicio.array() }),
   ]);
+  const publicaciones = comunicados.ok ? comunicados.datos : [];
 
   const filtroTareas = new URLSearchParams();
 
@@ -348,53 +409,11 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
                 <GraficoActividad actividad={tablero.datos.actividad} granularidad={tablero.datos.granularidad} />
               </Panel>
 
-              <Panel titulo="Tareas abiertas" descripcion="Según su fecha límite y en qué estado están.">
-                <div className="flex flex-col gap-5">
-                  <BarraSegmentada
-                    descripcion="Tareas abiertas por plazo"
-                    segmentos={[
-                      { clave: 'aTiempo', nombre: 'A tiempo', color: '#008945', valor: tablero.datos.abiertas.aTiempo },
-                      { clave: 'porVencer', nombre: 'Por vencer', color: '#d9a400', valor: tablero.datos.abiertas.porVencer },
-                      {
-                        clave: 'vencidas',
-                        nombre: 'Vencidas',
-                        color: '#b3261e',
-                        valor: tablero.datos.abiertas.vencidas,
-                        enlace: enlaceTareas({ atrasadas: 'si' }),
-                      },
-                    ]}
-                  />
-                  {tablero.datos.abiertas.porEstado.length === 0 ? null : (
-                    <table className="w-full text-sm">
-                      <caption className="sr-only">Tareas abiertas por estado</caption>
-                      <tbody className="divide-y divide-borde">
-                        {tablero.datos.abiertas.porEstado.map(({ estado, cantidad }) => {
-                          const maximo = Math.max(...tablero.datos.abiertas.porEstado.map((fila) => fila.cantidad));
-
-                          return (
-                            <tr key={estado}>
-                              <th scope="row" className="py-2 pr-3 text-left font-medium text-tinta">
-                                <Link href={enlaceTareas({ estado })} className="hover:text-marino-claro hover:underline">
-                                  {ETIQUETAS_ESTADO_TAREA[estado]}
-                                </Link>
-                              </th>
-                              <td className="w-full py-2 pr-3">
-                                <span className="block h-1.5 rounded-full bg-fondo">
-                                  <span
-                                    className="block h-full origin-left rounded-full bg-marino-claro motion-safe:animate-crecer-x"
-                                    style={{ width: `${String((cantidad / maximo) * 100)}%` }}
-                                  />
-                                </span>
-                              </td>
-                              <td className="py-2 text-right font-semibold tabular-nums">{cantidad}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </Panel>
+              {publicaciones.length > 0 ? (
+                <CarruselPublicaciones publicaciones={publicaciones} />
+              ) : (
+                <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
+              )}
             </div>
 
             {tablero.datos.carga === null ? null : (
@@ -439,7 +458,12 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
               </div>
             ) : null}
 
-            <Panel titulo="Atención inmediata" descripcion="Lo que conviene resolver primero.">
+            <div className={cn('grid grid-cols-1 gap-6', publicaciones.length > 0 && 'xl:grid-cols-3')}>
+            <Panel
+              className={publicaciones.length > 0 ? 'xl:col-span-2' : ''}
+              titulo="Atención inmediata"
+              descripcion="Lo que conviene resolver primero."
+            >
               <CuadroAtencion
                 pestanas={[
                   {
@@ -469,6 +493,10 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
                 ]}
               />
             </Panel>
+            {publicaciones.length > 0 ? (
+              <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
+            ) : null}
+            </div>
 
             {modulos.length === 0 ? null : (
               <Panel titulo="Pendientes por módulo" descripcion="Resumen de obligaciones, documentos y proyectos.">
