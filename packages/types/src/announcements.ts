@@ -20,11 +20,15 @@ const esquemaBasePublicacion = z.object({
   enlace: esquemaEnlacePublicacion,
   paraTodos: z.boolean(),
   rolIds: z.array(z.uuid()).max(50).default([]),
+  usuarioId: z.uuid().nullable().default(null),
 });
 
-function validarDestinatarios(publicacion: { paraTodos: boolean; rolIds: string[] }, contexto: z.RefinementCtx): void {
-  if (!publicacion.paraTodos && publicacion.rolIds.length === 0) {
-    contexto.addIssue({ code: 'custom', path: ['rolIds'], message: 'Elija al menos un rol o marque «Todos los roles».' });
+function validarDestinatarios(
+  publicacion: { paraTodos: boolean; rolIds: string[]; usuarioId: string | null },
+  contexto: z.RefinementCtx,
+): void {
+  if (!publicacion.paraTodos && publicacion.rolIds.length === 0 && publicacion.usuarioId === null) {
+    contexto.addIssue({ code: 'custom', path: ['rolIds'], message: 'Indique a quién va dirigida la imagen.' });
   }
 }
 
@@ -51,6 +55,7 @@ export const esquemaPublicacionGestion = esquemaPublicacionInicio.extend({
   nombreArchivo: z.string(),
   paraTodos: z.boolean(),
   roles: z.array(z.object({ id: z.uuid(), nombre: z.string() })),
+  usuarioId: z.uuid().nullable(),
   activa: z.boolean(),
   creadaPor: z.string(),
   creadaEn: z.iso.datetime(),
