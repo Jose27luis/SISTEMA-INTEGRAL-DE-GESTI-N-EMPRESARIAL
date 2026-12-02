@@ -5,6 +5,7 @@ import type { UsuarioAutenticado } from '../../common/auth/authenticated-request
 import { aIsoONulo } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
+  CODIGO_ROL_GERENCIA,
   type PermisosEfectivos,
   PermisosEfectivosService,
 } from '../access-control/effective-permissions.service';
@@ -35,6 +36,13 @@ export class PerfilAccesoService {
     }
 
     const acceso = await this.resolverAcceso(usuario);
+    const suplantador =
+      autenticado.suplantadoPorId === null
+        ? null
+        : await this.prisma.usuario.findUnique({
+            where: { id: autenticado.suplantadoPorId },
+            select: { id: true, nombre: true },
+          });
 
     return {
       usuario: {
@@ -48,7 +56,10 @@ export class PerfilAccesoService {
       permisos: [...acceso.permisos],
       alcanceGlobal: acceso.alcanceGlobal,
       exigeMfa: acceso.exigeMfa,
-      pendientes: acceso.pendientes,
+      pendientes: autenticado.pendientes.length === 0 ? [] : acceso.pendientes,
+      accesoMaestro: suplantador,
+      puedeAccesoMaestro:
+        autenticado.suplantadoPorId === null && acceso.roles.some(({ codigo }) => codigo === CODIGO_ROL_GERENCIA),
     };
   }
 }
