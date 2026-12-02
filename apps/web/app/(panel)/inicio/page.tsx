@@ -344,6 +344,8 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
           <Alerta tono="error">{tablero.error.mensaje}</Alerta>
         ) : (
           <>
+            {publicaciones.length > 0 ? <CarruselPublicaciones publicaciones={publicaciones} /> : null}
+
             <FranjaCifras
               etiqueta="Indicadores del periodo"
               cifras={[
@@ -409,11 +411,7 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
                 <GraficoActividad actividad={tablero.datos.actividad} granularidad={tablero.datos.granularidad} />
               </Panel>
 
-              {publicaciones.length > 0 ? (
-                <CarruselPublicaciones publicaciones={publicaciones} />
-              ) : (
-                <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
-              )}
+              <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
             </div>
 
             {tablero.datos.carga === null ? null : (
@@ -458,9 +456,7 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
               </div>
             ) : null}
 
-            <div className={cn('grid grid-cols-1 gap-6', publicaciones.length > 0 && 'xl:grid-cols-3')}>
             <Panel
-              className={publicaciones.length > 0 ? 'xl:col-span-2' : ''}
               titulo="Atención inmediata"
               descripcion="Lo que conviene resolver primero."
             >
@@ -493,10 +489,6 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
                 ]}
               />
             </Panel>
-            {publicaciones.length > 0 ? (
-              <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
-            ) : null}
-            </div>
 
             {modulos.length === 0 ? null : (
               <Panel titulo="Pendientes por módulo" descripcion="Resumen de obligaciones, documentos y proyectos.">
