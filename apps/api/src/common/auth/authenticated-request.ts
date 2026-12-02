@@ -4,6 +4,7 @@ import type { Request } from 'express';
 export interface UsuarioAutenticado {
   usuarioId: string;
   sesionId: string;
+  suplantadoPorId: string | null;
   permisos: ReadonlySet<CodigoPermiso>;
   alcanceGlobal: boolean;
   alcance: AlcanceRol;
