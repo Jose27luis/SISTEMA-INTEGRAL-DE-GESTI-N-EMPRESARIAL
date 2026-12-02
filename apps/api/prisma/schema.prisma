@@ -106,6 +106,8 @@ model Usuario {
   adjuntosTarea           AdjuntoTarea[]       @relation("AutorDeAdjuntoTarea")
   confirmacionesCumplidas ConfirmacionTarea[]
   cambiosPlazo            CambioPlazoTarea[]
+  publicacionesCreadas    PublicacionInicio[]  @relation("PublicacionCreadaPor")
+  publicacionesRetiradas  PublicacionInicio[]  @relation("PublicacionRetiradaPor")
 
   @@map("usuarios")
 }
@@ -639,6 +641,7 @@ model Archivo {
   entregables        Entregable[]
   adjuntosTarea      AdjuntoTarea[]
   confirmacionesTarea ConfirmacionTarea[]
+  publicacionesInicio PublicacionInicio[]
   vistaPrevia        VistaPrevia?
   subida             Subida?
 
@@ -1531,4 +1534,27 @@ model CambioPlazoTarea {
 
   @@index([tareaId, cambiadoEn])
   @@map("cambios_plazo_tarea")
+}
+
+model PublicacionInicio {
+  id            String    @id @default(uuid()) @db.Uuid
+  archivoId     String    @map("archivo_id") @db.Uuid
+  titulo        String?
+  texto         String?
+  enlace        String?
+  paraTodos     Boolean   @default(false) @map("para_todos")
+  rolIds        String[]  @default([]) @map("rol_ids") @db.Uuid
+  creadaPorId   String    @map("creada_por_id") @db.Uuid
+  creadaEn      DateTime  @default(now()) @map("creada_en") @db.Timestamptz(3)
+  actualizadaEn DateTime  @updatedAt @map("actualizada_en") @db.Timestamptz(3)
+  retiradaEn    DateTime? @map("retirada_en") @db.Timestamptz(3)
+  retiradaPorId String?   @map("retirada_por_id") @db.Uuid
+
+  archivo     Archivo  @relation(fields: [archivoId], references: [id])
+  creadaPor   Usuario  @relation("PublicacionCreadaPor", fields: [creadaPorId], references: [id])
+  retiradaPor Usuario? @relation("PublicacionRetiradaPor", fields: [retiradaPorId], references: [id])
+
+  @@index([retiradaEn, creadaEn])
+  @@index([archivoId])
+  @@map("publicaciones_inicio")
 }
