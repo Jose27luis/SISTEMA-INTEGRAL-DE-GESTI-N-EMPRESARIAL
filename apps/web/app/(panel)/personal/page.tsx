@@ -1,4 +1,5 @@
-import { esquemaPublicacionesGestion, esquemaTrabajadorResumen } from '@sige/types';
+// import { esquemaPublicacionesGestion, esquemaTrabajadorResumen } from '@sige/types';
+import { esquemaTrabajadorResumen } from '@sige/types';
 import { cn } from '@sige/ui/cn';
 import { Alerta, Insignia, Tarjeta } from '@sige/ui/components';
 import type { Metadata } from 'next';
@@ -9,7 +10,7 @@ import { EncabezadoPagina } from '@/components/page-header';
 import { solicitarApi } from '@/lib/api';
 import { formatearFecha } from '@/lib/format';
 import { obtenerPerfil, tienePermiso } from '@/lib/profile';
-import { GestorPublicaciones } from './announcements';
+// import { GestorPublicaciones } from './announcements';
 
 export const metadata: Metadata = { title: 'Personal · TORRES ASOCIADOS' };
 
@@ -32,13 +33,16 @@ export default async function PaginaPersonal({ searchParams }: PropiedadesPagina
 
   const { estado: estadoCrudo } = await searchParams;
   const estado = FILTROS.find(({ valor }) => valor === (estadoCrudo ?? 'ACTIVO'))?.valor ?? 'ACTIVO';
-  const gestiona = tienePermiso(perfil, 'personal:gestionar');
-  const [personal, publicaciones] = await Promise.all([
-    solicitarApi(`/personal${estado === '' ? '' : `?estado=${estado}`}`, {
-      esquema: esquemaTrabajadorResumen.array(),
-    }),
-    gestiona ? solicitarApi('/publicaciones-inicio', { esquema: esquemaPublicacionesGestion }) : Promise.resolve(null),
-  ]);
+  // const gestiona = tienePermiso(perfil, 'personal:gestionar');
+  // const [personal, publicaciones] = await Promise.all([
+  //   solicitarApi(`/personal${estado === '' ? '' : `?estado=${estado}`}`, {
+  //     esquema: esquemaTrabajadorResumen.array(),
+  //   }),
+  //   gestiona ? solicitarApi('/publicaciones-inicio', { esquema: esquemaPublicacionesGestion }) : Promise.resolve(null),
+  // ]);
+  const personal = await solicitarApi(`/personal${estado === '' ? '' : `?estado=${estado}`}`, {
+    esquema: esquemaTrabajadorResumen.array(),
+  });
 
   return (
     <>
@@ -56,14 +60,14 @@ export default async function PaginaPersonal({ searchParams }: PropiedadesPagina
           ) : null
         }
       />
-      {publicaciones === null ? null : publicaciones.ok ? (
+      {/* {publicaciones === null ? null : publicaciones.ok ? (
         <GestorPublicaciones datos={publicaciones.datos} />
       ) : (
         <Alerta tono="error" className="mb-6">
           {publicaciones.error.mensaje}
         </Alerta>
       )}
-      <h2 className="mb-3 font-semibold text-marino">Trabajadores</h2>
+      <h2 className="mb-3 font-semibold text-marino">Trabajadores</h2> */}
       <nav aria-label="Estado" className="mb-4 flex flex-wrap gap-2">
         {FILTROS.map((filtro) => (
           <Link
