@@ -4285,6 +4285,19 @@ Corrección de Gerencia (02/12/2026) sobre §12.31: las imágenes se suben **en 
 
 **Verificación por la API** en el entorno de prueba, con dos personas del mismo rol: la imagen dirigida a una solo la vio ella (la otra recibió 403 al abrirla y en su Inicio siguió «Tareas abiertas»); el listado de la ficha de cada una mostró solo lo suyo; editar con otra imagen, enlace y texto se reflejó en su Inicio; retirar y volver a publicar funcionó. La ficha mostró la sección con el menú de acciones y la lista de Personal ya no la muestra. La interfaz la revisa el usuario.
 
+### 12.33 Acceso maestro
+
+Pedido de Gerencia (02/12/2026): entrar al sistema como cualquier trabajador para ver y hacer lo que esa persona ve y hace.
+
+- **Quién:** solo usuarios con el rol Gerencia (`GERENCIA`). El botón «Acceso maestro» aparece en la tarjeta «Cuenta de acceso» de `/personal/{id}`, para trabajadores activos que no sean uno mismo, y pide confirmación.
+- **Qué se puede hacer:** todo lo que la persona puede hacer, con sus roles y permisos. Excepciones: no se cambia su contraseña ni su verificación en dos pasos (eso se hace desde Usuarios), no se entra a una tercera cuenta sin volver antes, y los pasos pendientes de seguridad de la persona no bloquean al gerente.
+- **Aviso en pantalla:** una franja dorada arriba indica la cuenta en uso y quién la usa, con el botón «Volver a mi cuenta». A la persona no se le avisa.
+- **Duración:** sin límite propio. Termina al volver a la cuenta propia, al cerrar sesión, si la sesión del gerente vence o se cierra, o al abrir otro acceso maestro.
+- **Registro:** cada acción queda en la auditoría con el usuario de la persona y la columna `suplantado_por_id` con el gerente. La página Auditoría la muestra como «Acceso maestro de …», y filtrar por el gerente incluye lo que hizo en otras cuentas. El ingreso y la salida quedan con el motivo «Acceso maestro» y «Fin del acceso maestro».
+- **Técnica:** migración `20261211120000_acceso_maestro` (`sesiones.suplantada_por_id` y `sesion_origen_id`, `auditoria.suplantado_por_id`, con validaciones). Rutas `POST /auth/acceso-maestro/:usuarioId` y `POST /auth/acceso-maestro/salida`. La web guarda la sesión propia del gerente en la cookie `sige_sesion_origen` para volver sin pedir la contraseña. Estas sesiones no aparecen en «Sesiones» de la persona.
+
+**Verificación por la API** en el entorno de prueba: una usuaria de Contabilidad y el propio gerente sobre sí mismo fueron rechazados; con el acceso el perfil fue el de la persona (sus roles, con el aviso del gerente); se rechazaron el acceso anidado y el cambio de contraseña; la persona no vio la sesión en su lista; un segundo acceso anuló el primero; «salir» devolvió a la sesión del gerente; al cerrar sesión el gerente, el acceso dejó de valer; la auditoría filtrada por el gerente mostró el ingreso y la salida marcados. Las páginas mostraron el botón solo al gerente y la franja solo durante el acceso. La interfaz la revisa el usuario.
+
 ---
 
 ## Licencia y titularidad
