@@ -9,6 +9,7 @@ import { PerfilAccesoService } from './access-profile.service';
 import { AuthController } from './auth.controller';
 import { GuardiaLimiteIngreso } from './login-rate-limit.guard';
 import { IngresoService } from './login.service';
+import { AccesoMaestroService } from './master-access.service';
 import { ConfiguracionMfaService } from './mfa-setup.service';
 import { CambioContrasenaService } from './password-change.service';
 import { GuardiaSesion } from './session.guard';
@@ -32,6 +33,7 @@ const INTENTOS_DE_INGRESO_POR_MINUTO = 10;
     IngresoService,
     ConfiguracionMfaService,
     CambioContrasenaService,
+    AccesoMaestroService,
     GuardiaSesion,
     GuardiaLimiteIngreso,
   ],
