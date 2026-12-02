@@ -48,6 +48,7 @@ export const esquemaRegistroAuditoria = z.object({
       nombre: z.string(),
     })
     .nullable(),
+  suplantadoPor: z.object({ id: z.uuid(), nombre: z.string() }).nullable(),
   ip: z.string().nullable(),
   accion: esquemaAccionAuditoria,
   entidad: z.string(),
