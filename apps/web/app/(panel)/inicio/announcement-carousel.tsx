@@ -44,20 +44,13 @@ export function DiapositivaComunicado({
   enlaceActivo?: boolean;
 }): ReactNode {
   return (
-    <div className="@container min-w-0">
-      <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-marino @3xl:aspect-auto @3xl:h-[min(62vh,36rem)]">
-        <img
-          src={imagen}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl"
-        />
+    <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative w-full overflow-hidden bg-superficie">
         <img
           key={imagen}
           src={imagen}
           alt={titulo ?? 'Comunicado'}
-          className="relative size-full object-contain motion-safe:animate-entrar"
+          className="mx-auto block h-auto max-h-[75vh] w-full object-contain motion-safe:animate-entrar"
         />
         {alAmpliar === undefined ? null : (
           <button
@@ -71,8 +64,8 @@ export function DiapositivaComunicado({
         )}
         {controles}
       </div>
-      <div className="flex min-w-0 flex-col gap-3 p-5 sm:p-6">
-        {titulo === null ? null : <p className="text-lg font-semibold break-words text-marino">{titulo}</p>}
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-4 sm:p-5">
+        {titulo === null ? null : <p className="font-semibold break-words text-marino">{titulo}</p>}
         {texto === null ? null : <p className="text-sm break-words whitespace-pre-line text-apagado">{texto}</p>}
         {enlace === null ? null : enlaceActivo ? (
           <EnlacePublicacion
@@ -89,7 +82,6 @@ export function DiapositivaComunicado({
           </span>
         )}
         {pie}
-      </div>
       </div>
     </div>
   );
@@ -140,7 +132,7 @@ export function CarruselPublicaciones({ publicaciones }: { publicaciones: Public
     <section
       aria-roledescription="carrusel"
       aria-label="Comunicados"
-      className="min-w-0 overflow-hidden rounded-xl border border-borde bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)]"
+      className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-borde bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)]"
       onMouseEnter={() => {
         setPausado(true);
       }}
@@ -161,7 +153,7 @@ export function CarruselPublicaciones({ publicaciones }: { publicaciones: Public
         }
       }}
     >
-      <div aria-live={pausado ? 'polite' : 'off'}>
+      <div aria-live={pausado ? 'polite' : 'off'} className="flex flex-1 flex-col">
         <DiapositivaComunicado
           imagen={`/archivos/${publicacion.archivoId}`}
           titulo={publicacion.titulo}
