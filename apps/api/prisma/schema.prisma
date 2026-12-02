@@ -108,6 +108,7 @@ model Usuario {
   cambiosPlazo            CambioPlazoTarea[]
   publicacionesCreadas    PublicacionInicio[]  @relation("PublicacionCreadaPor")
   publicacionesRetiradas  PublicacionInicio[]  @relation("PublicacionRetiradaPor")
+  publicacionesRecibidas  PublicacionInicio[]  @relation("PublicacionDirigidaA")
 
   @@map("usuarios")
 }
@@ -1544,6 +1545,7 @@ model PublicacionInicio {
   enlace        String?
   paraTodos     Boolean   @default(false) @map("para_todos")
   rolIds        String[]  @default([]) @map("rol_ids") @db.Uuid
+  usuarioId     String?   @map("usuario_id") @db.Uuid
   creadaPorId   String    @map("creada_por_id") @db.Uuid
   creadaEn      DateTime  @default(now()) @map("creada_en") @db.Timestamptz(3)
   actualizadaEn DateTime  @updatedAt @map("actualizada_en") @db.Timestamptz(3)
@@ -1553,7 +1555,9 @@ model PublicacionInicio {
   archivo     Archivo  @relation(fields: [archivoId], references: [id])
   creadaPor   Usuario  @relation("PublicacionCreadaPor", fields: [creadaPorId], references: [id])
   retiradaPor Usuario? @relation("PublicacionRetiradaPor", fields: [retiradaPorId], references: [id])
+  usuario     Usuario? @relation("PublicacionDirigidaA", fields: [usuarioId], references: [id])
 
+  @@index([usuarioId, retiradaEn])
   @@index([retiradaEn, creadaEn])
   @@index([archivoId])
   @@map("publicaciones_inicio")
