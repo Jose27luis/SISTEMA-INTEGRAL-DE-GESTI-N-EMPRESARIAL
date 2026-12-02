@@ -338,6 +338,7 @@ export class ArchivosTareaService {
         vouchers: { take: 1, select: { id: true } },
         comprobantesEgreso: { take: 1, select: { id: true } },
         entregables: { take: 1, select: { etapa: { select: { proyectoId: true } } } },
+        publicacionesInicio: { select: { paraTodos: true, rolIds: true, retiradaEn: true } },
       },
     });
 
@@ -392,6 +393,21 @@ export class ArchivosTareaService {
 
       if (visible === 0) {
         await denegar('Documento fuera del alcance del usuario');
+      }
+    } else if (tareaId === undefined && archivo.publicacionesInicio.length > 0) {
+      if (!usuario.permisos.has('personal:gestionar')) {
+        const roles = await this.prisma.usuarioRol.findMany({
+          where: { usuarioId: usuario.usuarioId, retiradoEn: null },
+          select: { rolId: true },
+        });
+        const rolIds = new Set(roles.map(({ rolId }) => rolId));
+        const visible = archivo.publicacionesInicio.some(
+          (publicacion) => publicacion.retiradaEn === null && (publicacion.paraTodos || publicacion.rolIds.some((rolId) => rolIds.has(rolId))),
+        );
+
+        if (!visible) {
+          await denegar('Imagen de Inicio dirigida a otro rol');
+        }
       }
     } else if (tareaId === undefined) {
       const asignado =
