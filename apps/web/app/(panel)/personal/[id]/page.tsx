@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { FormularioConfirmacion } from '@/components/confirm-action-form';
+import { BotonAccesoMaestro } from '@/components/master-access-button';
 import { SinAcceso } from '@/components/no-access';
 import { EncabezadoPagina } from '@/components/page-header';
 import { solicitarApi } from '@/lib/api';
@@ -138,6 +139,12 @@ export default async function PaginaTrabajador({ params }: PropiedadesPaginaTrab
               >
                 Gestionar cuenta, roles y contraseña →
               </Link>
+            ) : null}
+            {perfil.puedeAccesoMaestro && !esPropio && trabajador.estado === 'ACTIVO' ? (
+              <BotonAccesoMaestro
+                usuarioId={trabajador.usuarioId}
+                nombre={`${trabajador.nombres} ${trabajador.apellidos}`}
+              />
             ) : null}
           </Tarjeta>
 
