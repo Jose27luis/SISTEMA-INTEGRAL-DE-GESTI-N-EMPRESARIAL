@@ -33,7 +33,9 @@ function construirFiltro(filtro: FiltroAuditoria): Prisma.AuditoriaWhereInput {
   };
 
   return {
-    ...(filtro.usuarioId === undefined ? {} : { usuarioId: filtro.usuarioId }),
+    ...(filtro.usuarioId === undefined
+      ? {}
+      : { OR: [{ usuarioId: filtro.usuarioId }, { suplantadoPorId: filtro.usuarioId }] }),
     ...(filtro.entidad === undefined ? {} : { entidad: { equals: filtro.entidad, mode: 'insensitive' } }),
     ...(filtro.accion === undefined ? {} : { accion: filtro.accion }),
     ...(filtro.desde === undefined && filtro.hasta === undefined ? {} : { fecha }),
@@ -54,7 +56,10 @@ export class ConsultaAuditoriaService {
         orderBy: { id: 'desc' },
         skip: (filtro.pagina - 1) * REGISTROS_POR_PAGINA,
         take: REGISTROS_POR_PAGINA,
-        include: { usuario: { select: { id: true, nombre: true } } },
+        include: {
+          usuario: { select: { id: true, nombre: true } },
+          suplantadoPor: { select: { id: true, nombre: true } },
+        },
       }),
     ]);
 
@@ -66,6 +71,7 @@ export class ConsultaAuditoriaService {
         id: registro.id.toString(),
         fecha: aIso(registro.fecha),
         usuario: registro.usuario,
+        suplantadoPor: registro.suplantadoPor,
         ip: registro.ip,
         accion: registro.accion,
         entidad: registro.entidad,
