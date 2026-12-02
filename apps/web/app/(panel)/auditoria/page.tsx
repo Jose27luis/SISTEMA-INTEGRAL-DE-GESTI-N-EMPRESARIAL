@@ -161,6 +161,9 @@ export default async function PaginaAuditoria({ searchParams }: PropiedadesPagin
                         {ETIQUETAS_ACCION_AUDITORIA[registro.accion]}
                       </Insignia>
                       <span className="font-medium text-tinta">{registro.usuario?.nombre ?? 'Sin usuario'}</span>
+                      {registro.suplantadoPor === null ? null : (
+                        <Insignia tono="aviso">Acceso maestro de {registro.suplantadoPor.nombre}</Insignia>
+                      )}
                       <span className="text-apagado">
                         {registro.entidad}
                         {registro.entidadId === null ? '' : ` · ${registro.entidadId}`}
