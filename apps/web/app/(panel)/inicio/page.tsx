@@ -403,19 +403,23 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
             <div
               className={cn(
                 'grid grid-cols-1 gap-6',
-                publicaciones.length > 0 ? 'xl:grid-cols-5 xl:items-start' : 'xl:grid-cols-3',
+                publicaciones.length > 0 ? 'xl:grid-cols-5' : 'xl:grid-cols-3',
               )}
             >
               <Panel
-                className={publicaciones.length > 0 ? 'xl:col-span-3' : 'xl:col-span-2'}
+                className={publicaciones.length > 0 ? 'flex flex-col xl:col-span-3' : 'xl:col-span-2'}
                 titulo="Actividad del periodo"
                 descripcion={`${String(tablero.datos.equipo.asignadas)} asignadas · ${String(tablero.datos.equipo.terminadas)} terminadas · del ${formatearFecha(tablero.datos.desde)} al ${formatearFecha(tablero.datos.hasta)}`}
               >
-                <GraficoActividad actividad={tablero.datos.actividad} granularidad={tablero.datos.granularidad} />
+                <GraficoActividad
+                  actividad={tablero.datos.actividad}
+                  granularidad={tablero.datos.granularidad}
+                  llenar={publicaciones.length > 0}
+                />
               </Panel>
 
               {publicaciones.length > 0 ? (
-                <div className="min-w-0 xl:col-span-2">
+                <div className="flex min-w-0 flex-col xl:col-span-2">
                   <CarruselPublicaciones publicaciones={publicaciones} />
                 </div>
               ) : (
