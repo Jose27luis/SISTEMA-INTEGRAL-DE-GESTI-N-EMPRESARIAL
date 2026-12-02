@@ -2,9 +2,9 @@
 
 import type { PublicacionGestion, PublicacionesGestion } from '@sige/types';
 import { cn } from '@sige/ui/cn';
-import { AreaTexto, Campo, Casilla } from '@sige/ui/components';
-import { ImagePlus, Link2, Pencil, RotateCcw, Users } from 'lucide-react';
-import { type ReactNode, useActionState, useEffect, useRef, useState } from 'react';
+import { AreaTexto, Campo } from '@sige/ui/components';
+import { EllipsisVertical, Expand, EyeOff, ImagePlus, Link2, Pencil, RotateCcw, X } from 'lucide-react';
+import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { CargadorArchivos } from '@/components/file-uploader';
 import { MensajeFormulario } from '@/components/form-message';
 import { BotonEnvio } from '@/components/submit-button';
@@ -13,26 +13,23 @@ import { formatearFechaHora } from '@/lib/format';
 import { cambiarEstadoPublicacion, crearPublicacion, editarPublicacion } from './announcement-actions';
 
 type AccionFormulario = (anterior: EstadoFormulario, datos: FormData) => Promise<EstadoFormulario>;
-type Rol = PublicacionesGestion['roles'][number];
 
 function FormularioPublicacion({
   accion,
-  roles,
+  usuarioId,
   publicacion,
   alGuardar,
   alCancelar,
 }: {
   accion: AccionFormulario;
-  roles: Rol[];
+  usuarioId: string;
   publicacion: PublicacionGestion | null;
   alGuardar: () => void;
   alCancelar: () => void;
 }): ReactNode {
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
-  const [paraTodos, setParaTodos] = useState(publicacion?.paraTodos ?? false);
   const alGuardarActual = useRef(alGuardar);
   const prefijo = publicacion?.id ?? 'nueva';
-  const elegidos = new Set(publicacion?.roles.map(({ id }) => id) ?? []);
 
   useEffect(() => {
     alGuardarActual.current = alGuardar;
@@ -46,6 +43,7 @@ function FormularioPublicacion({
 
   return (
     <form action={accionFormulario} className="flex flex-col gap-4 motion-safe:animate-entrar">
+      <input type="hidden" name="usuarioId" value={usuarioId} />
       {estado.exito ? null : <MensajeFormulario estado={estado} />}
       <CargadorArchivos
         nombre="subidaIds"
@@ -86,34 +84,6 @@ function FormularioPublicacion({
         defaultValue={estado.valores.enlace ?? publicacion?.enlace ?? undefined}
         error={estado.errores.enlace}
       />
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-medium text-tinta">¿Quiénes la ven?</legend>
-        <Casilla
-          id={`${prefijo}-para-todos`}
-          name="paraTodos"
-          etiqueta="Todos los roles"
-          descripcion="Todo el personal la verá en su Inicio."
-          checked={paraTodos}
-          onChange={(evento) => {
-            setParaTodos(evento.target.checked);
-          }}
-        />
-        {paraTodos ? null : (
-          <div className="grid gap-2 rounded-lg border border-borde p-3 sm:grid-cols-2">
-            {roles.map((rol) => (
-              <Casilla
-                key={rol.id}
-                id={`${prefijo}-rol-${rol.id}`}
-                name="rolIds"
-                value={rol.id}
-                etiqueta={rol.nombre}
-                defaultChecked={elegidos.has(rol.id)}
-              />
-            ))}
-          </div>
-        )}
-        {estado.errores.rolIds === undefined ? null : <p className="text-sm text-rojo">{estado.errores.rolIds}</p>}
-      </fieldset>
       <div className="flex flex-wrap gap-2">
         <BotonEnvio textoPendiente="Guardando…">{publicacion === null ? 'Publicar' : 'Guardar cambios'}</BotonEnvio>
         <button
@@ -128,69 +98,157 @@ function FormularioPublicacion({
   );
 }
 
-function BotonEstado({ publicacion }: { publicacion: PublicacionGestion }): ReactNode {
-  const [confirmando, setConfirmando] = useState(false);
-  const [estado, accion] = useActionState(cambiarEstadoPublicacion.bind(null, publicacion.id, !publicacion.activa), ESTADO_INICIAL);
+function MenuAcciones({
+  publicacion,
+  alVer,
+  alEditar,
+  alConfirmarRetiro,
+}: {
+  publicacion: PublicacionGestion;
+  alVer: () => void;
+  alEditar: () => void;
+  alConfirmarRetiro: () => void;
+}): ReactNode {
+  const [abierto, setAbierto] = useState(false);
+  const [mensaje, setMensaje] = useState<string | null>(null);
+  const [pendiente, iniciar] = useTransition();
+  const contenedor = useRef<HTMLDivElement>(null);
 
-  if (publicacion.activa && !confirmando) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          setConfirmando(true);
-        }}
-        className="inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold text-rojo hover:bg-rojo/10"
-      >
-        Retirar
-      </button>
-    );
-  }
+  useEffect(() => {
+    if (!abierto) {
+      return undefined;
+    }
+
+    const cerrarFuera = (evento: PointerEvent): void => {
+      if (contenedor.current !== null && !contenedor.current.contains(evento.target as Node)) {
+        setAbierto(false);
+      }
+    };
+    const cerrarConEscape = (evento: KeyboardEvent): void => {
+      if (evento.key === 'Escape') {
+        setAbierto(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', cerrarFuera);
+    document.addEventListener('keydown', cerrarConEscape);
+
+    return () => {
+      document.removeEventListener('pointerdown', cerrarFuera);
+      document.removeEventListener('keydown', cerrarConEscape);
+    };
+  }, [abierto]);
+
+  const opcion = (icono: ReactNode, texto: string, alElegir: () => void, peligro = false): ReactNode => (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={pendiente}
+      onClick={() => {
+        setAbierto(false);
+        alElegir();
+      }}
+      className={cn(
+        'flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium transition-colors disabled:opacity-60',
+        peligro ? 'text-rojo hover:bg-rojo/10' : 'text-tinta hover:bg-fondo',
+      )}
+    >
+      {icono}
+      {texto}
+    </button>
+  );
 
   return (
-    <form action={accion} className="flex flex-wrap items-center gap-2">
+    <div ref={contenedor} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={abierto}
+        onClick={() => {
+          setAbierto((actual) => !actual);
+        }}
+        className="grid size-9 place-items-center rounded-full bg-superficie/90 text-marino shadow-sm backdrop-blur transition-colors hover:bg-superficie"
+      >
+        <EllipsisVertical aria-hidden="true" className="size-5" />
+        <span className="sr-only">Acciones de la imagen</span>
+      </button>
+      {abierto ? (
+        <div
+          role="menu"
+          className="absolute top-11 right-0 z-20 w-52 overflow-hidden rounded-lg border border-borde bg-superficie py-1 shadow-[0_10px_30px_rgb(1_41_93/0.15)] motion-safe:animate-entrar"
+        >
+          {opcion(<Expand aria-hidden="true" className="size-4" />, 'Ver completa', alVer)}
+          {publicacion.activa ? opcion(<Pencil aria-hidden="true" className="size-4" />, 'Editar', alEditar) : null}
+          {publicacion.activa
+            ? opcion(<EyeOff aria-hidden="true" className="size-4" />, 'Retirar de Inicio', alConfirmarRetiro, true)
+            : opcion(<RotateCcw aria-hidden="true" className="size-4" />, 'Volver a publicar', () => {
+                iniciar(async () => {
+                  const resultado = await cambiarEstadoPublicacion(publicacion.id, true);
+                  setMensaje(resultado.exito ? null : resultado.mensaje);
+                });
+              })}
+        </div>
+      ) : null}
+      {mensaje === null ? null : (
+        <p role="alert" className="absolute top-11 right-0 z-20 w-60 rounded-md bg-rojo px-3 py-2 text-xs text-superficie">
+          {mensaje}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ConfirmarRetiro({ publicacion, alCancelar }: { publicacion: PublicacionGestion; alCancelar: () => void }): ReactNode {
+  const [estado, accion] = useActionState(cambiarEstadoPublicacion.bind(null, publicacion.id, false), ESTADO_INICIAL);
+
+  return (
+    <form action={accion} className="flex flex-col gap-3 rounded-lg border border-rojo/30 bg-rojo/5 p-3 motion-safe:animate-entrar">
       {estado.exito ? null : <MensajeFormulario estado={estado} />}
-      {publicacion.activa ? <span className="text-sm text-tinta">¿Retirarla de Inicio?</span> : null}
-      <BotonEnvio textoPendiente="Un momento…" variante="secundario">
-        {publicacion.activa ? (
-          'Sí, retirar'
-        ) : (
-          <span className="inline-flex items-center gap-1.5">
-            <RotateCcw aria-hidden="true" className="size-4" />
-            Volver a publicar
-          </span>
-        )}
-      </BotonEnvio>
-      {publicacion.activa ? (
+      <p className="text-sm text-tinta">
+        ¿Retirar esta imagen de Inicio? No se borra: queda en «Retiradas» y se puede volver a publicar.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <BotonEnvio textoPendiente="Retirando…" variante="peligro">
+          Sí, retirar
+        </BotonEnvio>
         <button
           type="button"
-          onClick={() => {
-            setConfirmando(false);
-          }}
-          className="text-sm font-semibold text-apagado hover:text-marino"
+          onClick={alCancelar}
+          className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold text-apagado hover:text-marino"
         >
           No
         </button>
-      ) : null}
+      </div>
     </form>
   );
 }
 
-function TarjetaPublicacion({ publicacion, roles }: { publicacion: PublicacionGestion; roles: Rol[] }): ReactNode {
-  const [editando, setEditando] = useState(false);
+function TarjetaPublicacion({ publicacion, usuarioId }: { publicacion: PublicacionGestion; usuarioId: string }): ReactNode {
+  const [modo, setModo] = useState<'ver' | 'editar' | 'retirar'>('ver');
+  const [ampliada, setAmpliada] = useState(false);
+  const dialogo = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (ampliada) {
+      dialogo.current?.showModal();
+    } else {
+      dialogo.current?.close();
+    }
+  }, [ampliada]);
 
   return (
     <li
       className={cn(
-        'flex flex-col overflow-hidden rounded-xl border bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)] motion-safe:animate-entrar',
-        publicacion.activa ? 'border-borde' : 'border-dashed border-borde opacity-80',
+        'relative flex flex-col rounded-xl border focus-within:z-30 bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)] motion-safe:animate-entrar',
+        publicacion.activa ? 'border-borde' : 'border-dashed border-borde',
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-fondo">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-xl bg-fondo">
         <img
           src={`/archivos/${publicacion.archivoId}`}
           alt={publicacion.titulo ?? publicacion.nombreArchivo}
           loading="lazy"
-          className={cn('size-full object-cover', !publicacion.activa && 'grayscale')}
+          className={cn('size-full object-cover', !publicacion.activa && 'opacity-70 grayscale')}
         />
         {publicacion.activa ? null : (
           <span className="absolute top-2 left-2 rounded-full bg-marino/80 px-2.5 py-1 text-xs font-semibold text-superficie">
@@ -198,17 +256,31 @@ function TarjetaPublicacion({ publicacion, roles }: { publicacion: PublicacionGe
           </span>
         )}
       </div>
+      <div className="absolute top-2 right-2 z-10">
+        <MenuAcciones
+          publicacion={publicacion}
+          alVer={() => {
+            setAmpliada(true);
+          }}
+          alEditar={() => {
+            setModo('editar');
+          }}
+          alConfirmarRetiro={() => {
+            setModo('retirar');
+          }}
+        />
+      </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
-        {editando ? (
+        {modo === 'editar' ? (
           <FormularioPublicacion
             accion={editarPublicacion.bind(null, publicacion.id)}
-            roles={roles}
+            usuarioId={usuarioId}
             publicacion={publicacion}
             alGuardar={() => {
-              setEditando(false);
+              setModo('ver');
             }}
             alCancelar={() => {
-              setEditando(false);
+              setModo('ver');
             }}
           />
         ) : (
@@ -219,63 +291,80 @@ function TarjetaPublicacion({ publicacion, roles }: { publicacion: PublicacionGe
                 <p className="line-clamp-3 text-sm break-words text-apagado">{publicacion.texto}</p>
               )}
             </div>
-            <p className="flex flex-wrap items-center gap-1.5 text-xs">
-              <Users aria-hidden="true" className="size-3.5 text-apagado" />
-              {publicacion.paraTodos ? (
-                <span className="rounded-full bg-marino px-2 py-0.5 font-semibold text-superficie">Todos los roles</span>
-              ) : (
-                publicacion.roles.map((rol) => (
-                  <span key={rol.id} className="rounded-full bg-fondo px-2 py-0.5 font-medium text-marino">
-                    {rol.nombre}
-                  </span>
-                ))
-              )}
-            </p>
             {publicacion.enlace === null ? null : (
               <p className="flex items-center gap-1.5 text-xs break-all text-apagado">
                 <Link2 aria-hidden="true" className="size-3.5 shrink-0" />
                 {publicacion.enlace}
               </p>
             )}
-            <p className="text-xs text-apagado">
+            <p className="mt-auto text-xs text-apagado">
               {publicacion.activa
                 ? `Publicada por ${publicacion.creadaPor} · ${formatearFechaHora(publicacion.creadaEn)}`
                 : `Retirada por ${publicacion.retiradaPor ?? ''} · ${publicacion.retiradaEn === null ? '' : formatearFechaHora(publicacion.retiradaEn)}`}
             </p>
-            <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-borde pt-3">
-              {publicacion.activa ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditando(true);
-                  }}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-marino hover:bg-fondo"
-                >
-                  <Pencil aria-hidden="true" className="size-4" />
-                  Editar
-                </button>
-              ) : null}
-              <BotonEstado publicacion={publicacion} />
-            </div>
+            {modo === 'retirar' ? (
+              <ConfirmarRetiro
+                publicacion={publicacion}
+                alCancelar={() => {
+                  setModo('ver');
+                }}
+              />
+            ) : null}
           </>
         )}
       </div>
+      <dialog
+        ref={dialogo}
+        onClose={() => {
+          setAmpliada(false);
+        }}
+        onClick={(evento) => {
+          if (evento.target === dialogo.current) {
+            setAmpliada(false);
+          }
+        }}
+        className="m-auto max-h-[92vh] max-w-[92vw] overflow-visible bg-transparent p-0 backdrop:bg-marino/80"
+      >
+        <img
+          src={`/archivos/${publicacion.archivoId}`}
+          alt={publicacion.titulo ?? publicacion.nombreArchivo}
+          className="max-h-[88vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            setAmpliada(false);
+          }}
+          className="absolute -top-3 -right-3 grid size-10 place-items-center rounded-full bg-superficie text-marino shadow-lg hover:bg-fondo"
+        >
+          <X aria-hidden="true" className="size-5" />
+          <span className="sr-only">Cerrar</span>
+        </button>
+      </dialog>
     </li>
   );
 }
 
-export function GestorPublicaciones({ datos }: { datos: PublicacionesGestion }): ReactNode {
+export function GestorPublicaciones({
+  datos,
+  usuarioId,
+  nombre,
+}: {
+  datos: PublicacionesGestion;
+  usuarioId: string;
+  nombre: string;
+}): ReactNode {
   const [creando, setCreando] = useState(false);
   const activas = datos.publicaciones.filter(({ activa }) => activa);
   const retiradas = datos.publicaciones.filter(({ activa }) => !activa);
 
   return (
-    <section className="mb-8 rounded-xl border border-borde bg-superficie p-4 shadow-[0_1px_2px_rgb(1_41_93/0.04)] sm:p-5">
+    <section className="mt-6 rounded-xl border border-borde bg-superficie p-4 shadow-[0_1px_2px_rgb(1_41_93/0.04)] sm:p-5">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-marino">Imágenes de Inicio</h2>
+          <h2 className="font-semibold text-marino">Imágenes en su Inicio</h2>
           <p className="text-sm text-apagado">
-            Lo que cada rol ve en su página de Inicio. Si un rol tiene varias, pasan en carrusel.
+            Solo {nombre} las ve, en su página de Inicio. Si hay varias, pasan en carrusel.
           </p>
         </div>
         {creando ? null : (
@@ -287,7 +376,7 @@ export function GestorPublicaciones({ datos }: { datos: PublicacionesGestion }):
             className="inline-flex min-h-11 items-center gap-2 rounded-md bg-marino px-4 text-sm font-semibold text-white hover:bg-marino-medio"
           >
             <ImagePlus aria-hidden="true" className="size-4" />
-            Nueva imagen
+            Subir imagen
           </button>
         )}
       </header>
@@ -295,7 +384,7 @@ export function GestorPublicaciones({ datos }: { datos: PublicacionesGestion }):
         <div className="mb-6 rounded-xl border border-marino-claro/40 bg-fondo/50 p-4">
           <FormularioPublicacion
             accion={crearPublicacion}
-            roles={datos.roles}
+            usuarioId={usuarioId}
             publicacion={null}
             alGuardar={() => {
               setCreando(false);
@@ -308,23 +397,23 @@ export function GestorPublicaciones({ datos }: { datos: PublicacionesGestion }):
       ) : null}
       {activas.length === 0 ? (
         <p className="rounded-lg border border-dashed border-borde px-4 py-6 text-center text-sm text-apagado">
-          No hay imágenes publicadas. Mientras no haya, Inicio muestra «Tareas abiertas» en ese lugar.
+          No tiene imágenes publicadas. Mientras no tenga, su Inicio muestra «Tareas abiertas» en ese lugar.
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {activas.map((publicacion) => (
-            <TarjetaPublicacion key={publicacion.id} publicacion={publicacion} roles={datos.roles} />
+            <TarjetaPublicacion key={publicacion.id} publicacion={publicacion} usuarioId={usuarioId} />
           ))}
         </ul>
       )}
       {retiradas.length === 0 ? null : (
-        <details className="mt-6 group">
+        <details className="mt-6">
           <summary className="cursor-pointer text-sm font-semibold text-marino hover:underline">
             Retiradas ({retiradas.length})
           </summary>
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {retiradas.map((publicacion) => (
-              <TarjetaPublicacion key={publicacion.id} publicacion={publicacion} roles={datos.roles} />
+              <TarjetaPublicacion key={publicacion.id} publicacion={publicacion} usuarioId={usuarioId} />
             ))}
           </ul>
         </details>
