@@ -28,6 +28,7 @@ import { actorDesde, AuditoriaService } from '../audit/audit.service';
 import { PerfilAccesoService } from './access-profile.service';
 import { GuardiaLimiteIngreso } from './login-rate-limit.guard';
 import { IngresoService } from './login.service';
+import { AccesoMaestroService } from './master-access.service';
 import { ConfiguracionMfaService } from './mfa-setup.service';
 import { CambioContrasenaService } from './password-change.service';
 import { SesionesService } from './sessions.service';
@@ -41,7 +42,28 @@ export class AuthController {
     private readonly cambioContrasena: CambioContrasenaService,
     private readonly sesiones: SesionesService,
     private readonly auditoria: AuditoriaService,
+    private readonly accesoMaestro: AccesoMaestroService,
   ) {}
+
+  @Post('acceso-maestro/salida')
+  @PermitirConPendientes()
+  @HttpCode(204)
+  salirDeAccesoMaestro(
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<void> {
+    return this.accesoMaestro.salir(usuario, cliente);
+  }
+
+  @Post('acceso-maestro/:usuarioId')
+  @HttpCode(200)
+  entrarConAccesoMaestro(
+    @Param('usuarioId', new ValidacionZod(z.uuid())) usuarioId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<SesionIniciada> {
+    return this.accesoMaestro.entrar(usuarioId, usuario, cliente);
+  }
 
   @Post('ingreso')
   @Publico()
@@ -86,6 +108,7 @@ export class AuthController {
     @UsuarioActual() usuario: UsuarioAutenticado,
     @Cliente() cliente: ContextoCliente,
   ): Promise<void> {
+    this.accesoMaestro.rechazarSiEsAccesoMaestro(usuario);
     return this.cambioContrasena.cambiar(usuario, datos, cliente);
   }
 
@@ -93,6 +116,7 @@ export class AuthController {
   @PermitirConPendientes()
   @HttpCode(200)
   iniciarMfa(@UsuarioActual() usuario: UsuarioAutenticado): Promise<ConfiguracionMfa> {
+    this.accesoMaestro.rechazarSiEsAccesoMaestro(usuario);
     return this.configuracionMfa.iniciar(usuario);
   }
 
@@ -104,6 +128,7 @@ export class AuthController {
     @UsuarioActual() usuario: UsuarioAutenticado,
     @Cliente() cliente: ContextoCliente,
   ): Promise<CodigosRecuperacion> {
+    this.accesoMaestro.rechazarSiEsAccesoMaestro(usuario);
     return this.configuracionMfa.activar(usuario, datos.codigo, cliente);
   }
 
