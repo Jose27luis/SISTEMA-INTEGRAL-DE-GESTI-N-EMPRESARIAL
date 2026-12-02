@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import {
   type EdicionPublicacion,
   esquemaEdicionPublicacion,
@@ -14,6 +14,7 @@ import { ValidacionZod } from '../../common/validation/zod-validation.pipe';
 import { PublicacionesInicioService } from './announcements.service';
 
 const validarId = new ValidacionZod(z.uuid());
+const validarUsuarioOpcional = new ValidacionZod(z.uuid().optional());
 
 @Controller('publicaciones-inicio')
 export class PublicacionesInicioController {
@@ -27,8 +28,8 @@ export class PublicacionesInicioController {
 
   @Get()
   @RequierePermiso('personal:gestionar')
-  listar(): Promise<PublicacionesGestion> {
-    return this.publicaciones.listar();
+  listar(@Query('usuarioId', validarUsuarioOpcional) usuarioId: string | undefined): Promise<PublicacionesGestion> {
+    return this.publicaciones.listar(usuarioId);
   }
 
   @Post()
