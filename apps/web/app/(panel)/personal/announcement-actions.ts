@@ -11,6 +11,7 @@ import {
   estadoExitoso,
   leerCasilla,
   leerLista,
+  leerOpcional,
   leerTexto,
   valoresDeFormulario,
 } from '@/lib/form-state';
@@ -24,11 +25,12 @@ function leerPublicacion(datos: FormData): Record<string, unknown> {
     enlace: leerTexto(datos, 'enlace'),
     paraTodos: leerCasilla(datos, 'paraTodos'),
     rolIds: leerCasilla(datos, 'paraTodos') ? [] : leerLista(datos, 'rolIds'),
+    usuarioId: leerOpcional(datos, 'usuarioId'),
   };
 }
 
 function refrescar(): void {
-  revalidatePath('/personal');
+  revalidatePath('/personal', 'layout');
   revalidatePath('/inicio');
 }
 
