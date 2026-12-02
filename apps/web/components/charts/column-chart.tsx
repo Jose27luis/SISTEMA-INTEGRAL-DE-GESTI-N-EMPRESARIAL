@@ -24,6 +24,7 @@ interface PropiedadesGraficoColumnas {
   alto?: number;
   etiquetaEje?: string;
   descripcion: string;
+  llenar?: boolean;
 }
 
 const MARGEN = { arriba: 14, derecha: 8, abajo: 30, izquierda: 48 };
@@ -64,6 +65,28 @@ export function useAncho(): [RefObject<HTMLDivElement | null>, number] {
   }, []);
 
   return [contenedor, ancho];
+}
+
+function useAltoDisponible(contenedor: RefObject<HTMLDivElement | null>, activo: boolean): number {
+  const [alto, setAlto] = useState(0);
+
+  useEffect(() => {
+    const nodo = contenedor.current;
+
+    if (nodo === null || !activo) {
+      return;
+    }
+
+    const observador = new ResizeObserver(([entrada]) => {
+      setAlto(Math.floor(entrada?.contentRect.height ?? 0));
+    });
+    observador.observe(nodo);
+    return () => {
+      observador.disconnect();
+    };
+  }, [contenedor, activo]);
+
+  return alto;
 }
 
 function rutaColumna(x: number, y: number, ancho: number, alto: number): string {
@@ -112,13 +135,16 @@ export function GraficoColumnas({
   puntos,
   formatear = (valor) => valor.toLocaleString('es-PE'),
   formatearEje = (valor) => new Intl.NumberFormat('es-PE', { notation: 'compact', maximumFractionDigits: 1 }).format(valor),
-  alto = 260,
+  alto: altoMinimo = 260,
   etiquetaEje,
   descripcion,
+  llenar = false,
 }: PropiedadesGraficoColumnas): ReactNode {
   const [contenedor, ancho] = useAncho();
   const [activo, setActivo] = useState<number | null>(null);
   const [tabla, setTabla] = useState(false);
+  const altoDisponible = useAltoDisponible(contenedor, llenar && !tabla);
+  const alto = llenar ? Math.max(altoMinimo, altoDisponible) : altoMinimo;
   const maximo = maximoLimpio(Math.max(0, ...puntos.flatMap(({ valores }) => series.map(({ clave }) => valores[clave] ?? 0))));
   const marcas = [0, 0.25, 0.5, 0.75, 1].map((fraccion) => maximo * fraccion);
   const anchoUtil = Math.max(0, ancho - MARGEN.izquierda - MARGEN.derecha);
@@ -132,7 +158,7 @@ export function GraficoColumnas({
   const totales = series.map(({ clave }) => puntos.reduce((suma, { valores }) => suma + (valores[clave] ?? 0), 0));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn('flex flex-col gap-3', llenar && 'flex-1')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {series.length > 1 ? <Leyenda series={series} /> : <span />}
         <BotonVista
@@ -188,9 +214,19 @@ export function GraficoColumnas({
           </table>
         </div>
       ) : (
-        <div ref={contenedor} className="relative" style={{ height: alto }}>
+        <div
+          ref={contenedor}
+          className={cn('relative', llenar && 'flex-1')}
+          style={llenar ? { minHeight: altoMinimo } : { height: alto }}
+        >
           {ancho === 0 ? null : (
-            <svg role="group" aria-label={descripcion} width={ancho} height={alto} className="overflow-visible">
+            <svg
+              role="group"
+              aria-label={descripcion}
+              width={ancho}
+              height={alto}
+              className={cn('overflow-visible', llenar && 'absolute inset-0')}
+            >
               {marcas.map((marca) => (
                 <g key={marca}>
                   <line
