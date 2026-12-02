@@ -97,8 +97,7 @@ function FormularioPublicacion({
       />
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold text-marino">Vista previa en su Inicio</p>
-        <div className="overflow-hidden rounded-xl border border-borde bg-superficie">
-          {imagenPrevia === null ? (
+        <div className="flex w-full max-w-xl flex-col overflow-hidden rounded-xl border border-borde bg-superficie">          {imagenPrevia === null ? (
             <p className="px-4 py-10 text-center text-sm text-apagado">
               Elija una imagen para ver cómo quedará.
             </p>
@@ -300,14 +299,7 @@ function TarjetaPublicacion({ publicacion, usuarioId }: { publicacion: Publicaci
         publicacion.activa ? 'border-borde' : 'border-dashed border-borde',
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-xl bg-marino">
-        <img
-          src={`/archivos/${publicacion.archivoId}`}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl"
-        />
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-xl bg-fondo">
         <img
           src={`/archivos/${publicacion.archivoId}`}
           alt={publicacion.titulo ?? publicacion.nombreArchivo}
