@@ -1,4 +1,4 @@
-import { esquemaTrabajadorDetalle } from '@sige/types';
+import { esquemaPublicacionesGestion, esquemaTrabajadorDetalle } from '@sige/types';
 import { Alerta, Insignia, Tarjeta } from '@sige/ui/components';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -12,6 +12,7 @@ import { solicitarApi } from '@/lib/api';
 import { fechaHoyEnLima, formatearFecha } from '@/lib/format';
 import { obtenerPerfil, tienePermiso } from '@/lib/profile';
 import { cesarTrabajador, editarTrabajador, reactivarTrabajador } from '../actions';
+import { GestorPublicaciones } from '../announcements';
 import { FormularioTrabajador } from '../staff-form';
 import { cargarOpcionesFicha } from '../staff-options';
 import { FormularioBaja } from './termination-form';
@@ -48,7 +49,12 @@ export default async function PaginaTrabajador({ params }: PropiedadesPaginaTrab
   const trabajador = resultado.datos;
   const puedeGestionar = tienePermiso(perfil, 'personal:gestionar');
   const esPropio = trabajador.usuarioId === perfil.usuario.id;
-  const opciones = puedeGestionar ? await cargarOpcionesFicha() : null;
+  const [opciones, publicaciones] = await Promise.all([
+    puedeGestionar ? cargarOpcionesFicha() : Promise.resolve(null),
+    puedeGestionar
+      ? solicitarApi(`/publicaciones-inicio?usuarioId=${trabajador.usuarioId}`, { esquema: esquemaPublicacionesGestion })
+      : Promise.resolve(null),
+  ]);
 
   return (
     <>
@@ -167,6 +173,17 @@ export default async function PaginaTrabajador({ params }: PropiedadesPaginaTrab
           ) : null}
         </div>
       </div>
+      {publicaciones === null ? null : publicaciones.ok ? (
+        <GestorPublicaciones
+          datos={publicaciones.datos}
+          usuarioId={trabajador.usuarioId}
+          nombre={`${trabajador.nombres} ${trabajador.apellidos}`}
+        />
+      ) : (
+        <Alerta tono="error" className="mt-6">
+          {publicaciones.error.mensaje}
+        </Alerta>
+      )}
     </>
   );
 }
