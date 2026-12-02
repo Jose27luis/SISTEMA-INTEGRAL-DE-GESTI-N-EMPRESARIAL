@@ -25,7 +25,11 @@ export class PublicacionesInicioService {
     const publicaciones = await this.prisma.publicacionInicio.findMany({
       where: {
         retiradaEn: null,
-        OR: [{ paraTodos: true }, { rolIds: { hasSome: roles.map(({ rolId }) => rolId) } }],
+        OR: [
+          { paraTodos: true },
+          { rolIds: { hasSome: roles.map(({ rolId }) => rolId) } },
+          { usuarioId: usuario.usuarioId },
+        ],
       },
       orderBy: { creadaEn: 'desc' },
       take: 20,
@@ -35,9 +39,10 @@ export class PublicacionesInicioService {
     return publicaciones;
   }
 
-  async listar(): Promise<PublicacionesGestion> {
+  async listar(usuarioId: string | undefined): Promise<PublicacionesGestion> {
     const [publicaciones, roles] = await Promise.all([
       this.prisma.publicacionInicio.findMany({
+        ...(usuarioId === undefined ? {} : { where: { usuarioId } }),
         orderBy: [{ retiradaEn: { sort: 'desc', nulls: 'first' } }, { creadaEn: 'desc' }],
         include: {
           archivo: { select: { nombreOriginal: true } },
@@ -60,6 +65,7 @@ export class PublicacionesInicioService {
         enlace: publicacion.enlace,
         paraTodos: publicacion.paraTodos,
         roles: publicacion.rolIds.map((id) => ({ id, nombre: nombres.get(id) ?? 'Rol inactivo' })),
+        usuarioId: publicacion.usuarioId,
         activa: publicacion.retiradaEn === null,
         creadaPor: publicacion.creadaPor.nombre,
         creadaEn: publicacion.creadaEn.toISOString(),
@@ -85,6 +91,12 @@ export class PublicacionesInicioService {
     return unicos;
   }
 
+  private async validarUsuario(usuarioId: string | null): Promise<void> {
+    if (usuarioId !== null && (await this.prisma.usuario.count({ where: { id: usuarioId } })) === 0) {
+      throw errorCampo('usuarioId', 'El trabajador no existe.');
+    }
+  }
+
   private async consumirImagen(tx: ClienteBaseDatos, subidaId: string, usuario: UsuarioAutenticado): Promise<string> {
     const [archivo] = await this.subidas.consumir(tx, [subidaId], usuario.usuarioId, null);
 
@@ -103,6 +115,7 @@ export class PublicacionesInicioService {
 
   async crear(entrada: PublicacionEntrada, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<string> {
     const rolIds = await this.validarRoles(entrada.rolIds, entrada.paraTodos);
+    await this.validarUsuario(entrada.usuarioId);
 
     return this.prisma.$transaction(async (tx) => {
       const archivoId = await this.consumirImagen(tx, entrada.subidaId, usuario);
@@ -114,6 +127,7 @@ export class PublicacionesInicioService {
           enlace: entrada.enlace,
           paraTodos: entrada.paraTodos,
           rolIds,
+          usuarioId: entrada.usuarioId,
           creadaPorId: usuario.usuarioId,
         },
       });
@@ -124,7 +138,15 @@ export class PublicacionesInicioService {
           accion: 'CREAR',
           entidad: 'publicacion_inicio',
           entidadId: publicacion.id,
-          despues: { archivoId, titulo: entrada.titulo, texto: entrada.texto, enlace: entrada.enlace, paraTodos: entrada.paraTodos, rolIds },
+          despues: {
+            archivoId,
+            titulo: entrada.titulo,
+            texto: entrada.texto,
+            enlace: entrada.enlace,
+            paraTodos: entrada.paraTodos,
+            rolIds,
+            usuarioId: entrada.usuarioId,
+          },
         },
         tx,
       );
@@ -141,6 +163,7 @@ export class PublicacionesInicioService {
     }
 
     const rolIds = await this.validarRoles(entrada.rolIds, entrada.paraTodos);
+    await this.validarUsuario(entrada.usuarioId);
 
     await this.prisma.$transaction(async (tx) => {
       const archivoId = entrada.subidaId === null ? anterior.archivoId : await this.consumirImagen(tx, entrada.subidaId, usuario);
@@ -154,6 +177,7 @@ export class PublicacionesInicioService {
           enlace: entrada.enlace,
           paraTodos: entrada.paraTodos,
           rolIds,
+          usuarioId: entrada.usuarioId,
         },
       });
       await this.auditoria.registrar(
@@ -169,8 +193,17 @@ export class PublicacionesInicioService {
             enlace: anterior.enlace,
             paraTodos: anterior.paraTodos,
             rolIds: anterior.rolIds,
+            usuarioId: anterior.usuarioId,
           },
-          despues: { archivoId, titulo: entrada.titulo, texto: entrada.texto, enlace: entrada.enlace, paraTodos: entrada.paraTodos, rolIds },
+          despues: {
+            archivoId,
+            titulo: entrada.titulo,
+            texto: entrada.texto,
+            enlace: entrada.enlace,
+            paraTodos: entrada.paraTodos,
+            rolIds,
+            usuarioId: entrada.usuarioId,
+          },
         },
         tx,
       );
