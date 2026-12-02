@@ -132,7 +132,7 @@ export function CarruselPublicaciones({ publicaciones }: { publicaciones: Public
     <section
       aria-roledescription="carrusel"
       aria-label="Comunicados"
-      className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-borde bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)]"
+      className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-borde bg-superficie shadow-[0_1px_2px_rgb(1_41_93/0.04)]"
       onMouseEnter={() => {
         setPausado(true);
       }}
