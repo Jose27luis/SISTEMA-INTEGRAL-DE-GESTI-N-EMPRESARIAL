@@ -50,9 +50,11 @@ model Usuario {
   rolesRetirados       UsuarioRol[]         @relation("RolesRetiradosPor")
   sesiones             Sesion[]             @relation("SesionesDelUsuario")
   sesionesRevocadas    Sesion[]             @relation("SesionesRevocadasPor")
+  accesosMaestros      Sesion[]             @relation("AccesosMaestrosAbiertos")
   desafiosMfa          DesafioMfa[]
   codigosRecuperacion  CodigoRecuperacion[]
   registrosAuditoria   Auditoria[]
+  accionesEnNombreDe   Auditoria[]          @relation("AuditoriaAccesoMaestro")
   trabajador           Trabajador?
   clientesResponsable  Cliente[]            @relation("ResponsableDelCliente")
   clientesCreados      Cliente[]            @relation("CreadorDelCliente")
@@ -188,11 +190,17 @@ model Sesion {
   revocadaEn       DateTime? @map("revocada_en") @db.Timestamptz(3)
   revocadaPorId    String?   @map("revocada_por_id") @db.Uuid
   motivoRevocacion String?   @map("motivo_revocacion")
+  suplantadaPorId  String?   @map("suplantada_por_id") @db.Uuid
+  sesionOrigenId   String?   @map("sesion_origen_id") @db.Uuid
 
-  usuario     Usuario  @relation("SesionesDelUsuario", fields: [usuarioId], references: [id])
-  revocadaPor Usuario? @relation("SesionesRevocadasPor", fields: [revocadaPorId], references: [id])
+  usuario       Usuario  @relation("SesionesDelUsuario", fields: [usuarioId], references: [id])
+  revocadaPor   Usuario? @relation("SesionesRevocadasPor", fields: [revocadaPorId], references: [id])
+  suplantadaPor Usuario? @relation("AccesosMaestrosAbiertos", fields: [suplantadaPorId], references: [id])
+  sesionOrigen  Sesion?  @relation("AccesoMaestroDesde", fields: [sesionOrigenId], references: [id])
+  accesosMaestros Sesion[] @relation("AccesoMaestroDesde")
 
   @@index([usuarioId, revocadaEn])
+  @@index([sesionOrigenId])
   @@map("sesiones")
 }
 
@@ -235,8 +243,10 @@ model Auditoria {
   antes     Json?
   despues   Json?
   motivo    String?
+  suplantadoPorId String? @map("suplantado_por_id") @db.Uuid
 
-  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+  usuario       Usuario? @relation(fields: [usuarioId], references: [id])
+  suplantadoPor Usuario? @relation("AuditoriaAccesoMaestro", fields: [suplantadoPorId], references: [id])
 
   @@index([entidad, entidadId, fecha])
   @@index([usuarioId, fecha])
