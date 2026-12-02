@@ -4274,6 +4274,17 @@ Pedido de Gerencia (02/12/2026): mostrar en Inicio, en un cuadro, imágenes con 
 
 **Verificación por la API** en el entorno de prueba: se rechazaron una publicación sin roles, un enlace `javascript:`, un archivo que no era imagen y el intento de publicar de una usuaria de Contabilidad. Una imagen para Contabilidad la vio la usuaria de Contabilidad y no la de Comercial (la imagen le devolvió 403); al sumar Comercial la vio. Con otra para todos, ambas vieron dos. Al retirar la primera dejó de verse y su imagen devolvió 403; retirarla otra vez avisó que ya estaba retirada; volver a publicarla funcionó. Las páginas Inicio y Personal se generaron con las secciones nuevas. La interfaz la revisa el usuario.
 
+### 12.32 Imágenes de Inicio por trabajador
+
+Corrección de Gerencia (02/12/2026) sobre §12.31: las imágenes se suben **en la ficha de cada trabajador** y las ve **solo esa persona** en su Inicio, no todo un rol. La sección de la lista de Personal quedó comentada en `personal/page.tsx`.
+
+- **Dónde:** `/personal/{id}`, sección «Imágenes en su Inicio» debajo de la ficha (solo con `personal:gestionar`). Botón «Subir imagen» con imagen, título, texto y enlace.
+- **Menú de tres puntos** en la esquina de cada imagen: «Ver completa», «Editar» y «Retirar de Inicio» (con confirmación). Las retiradas pasan a «Retiradas», donde el menú ofrece «Volver a publicar». Nada se borra.
+- **Inicio** se comporta como en §12.31: carrusel en el lugar de «Tareas abiertas» si la persona tiene imágenes; si no, queda como antes.
+- **Datos y API:** migración `20261210120000_imagenes_por_trabajador` (columna `usuario_id` en `publicaciones_inicio` y validación de destinatarios que la incluye); `usuarioId` en `POST`/`PUT /publicaciones-inicio` y filtro `GET /publicaciones-inicio?usuarioId=`. Las opciones por rol y para todos siguen en la API, sin uso en la interfaz.
+
+**Verificación por la API** en el entorno de prueba, con dos personas del mismo rol: la imagen dirigida a una solo la vio ella (la otra recibió 403 al abrirla y en su Inicio siguió «Tareas abiertas»); el listado de la ficha de cada una mostró solo lo suyo; editar con otra imagen, enlace y texto se reflejó en su Inicio; retirar y volver a publicar funcionó. La ficha mostró la sección con el menú de acciones y la lista de Personal ya no la muestra. La interfaz la revisa el usuario.
+
 ---
 
 ## Licencia y titularidad
