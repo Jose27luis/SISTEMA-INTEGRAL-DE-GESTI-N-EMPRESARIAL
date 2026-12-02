@@ -338,7 +338,7 @@ export class ArchivosTareaService {
         vouchers: { take: 1, select: { id: true } },
         comprobantesEgreso: { take: 1, select: { id: true } },
         entregables: { take: 1, select: { etapa: { select: { proyectoId: true } } } },
-        publicacionesInicio: { select: { paraTodos: true, rolIds: true, retiradaEn: true } },
+        publicacionesInicio: { select: { paraTodos: true, rolIds: true, usuarioId: true, retiradaEn: true } },
       },
     });
 
@@ -402,11 +402,15 @@ export class ArchivosTareaService {
         });
         const rolIds = new Set(roles.map(({ rolId }) => rolId));
         const visible = archivo.publicacionesInicio.some(
-          (publicacion) => publicacion.retiradaEn === null && (publicacion.paraTodos || publicacion.rolIds.some((rolId) => rolIds.has(rolId))),
+          (publicacion) =>
+            publicacion.retiradaEn === null &&
+            (publicacion.paraTodos ||
+              publicacion.usuarioId === usuario.usuarioId ||
+              publicacion.rolIds.some((rolId) => rolIds.has(rolId))),
         );
 
         if (!visible) {
-          await denegar('Imagen de Inicio dirigida a otro rol');
+          await denegar('Imagen de Inicio dirigida a otra persona');
         }
       }
     } else if (tareaId === undefined) {
