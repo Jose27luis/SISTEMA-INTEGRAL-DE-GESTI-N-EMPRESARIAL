@@ -27,9 +27,11 @@ function diaMes(iso: string): string {
 export function GraficoActividad({
   actividad,
   granularidad,
+  llenar = false,
 }: {
   actividad: Tablero['actividad'];
   granularidad: Tablero['granularidad'];
+  llenar?: boolean;
 }): ReactNode {
   const series: SerieGrafico[] = [
     { clave: 'asignadas', nombre: 'Asignadas', color: AZUL },
@@ -40,6 +42,7 @@ export function GraficoActividad({
     <GraficoColumnas
       descripcion="Tareas asignadas y terminadas en el periodo"
       series={series}
+      llenar={llenar}
       puntos={actividad.map((punto) => ({
         etiqueta:
           granularidad === 'DIA' ? punto.desde.slice(8, 10) : granularidad === 'SEMANA' ? diaMes(punto.desde) : MES_CORTO.format(fecha(punto.desde)),
