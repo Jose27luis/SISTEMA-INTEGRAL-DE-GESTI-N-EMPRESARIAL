@@ -61,6 +61,8 @@ export const esquemaPerfil = z.object({
   alcanceGlobal: z.boolean(),
   exigeMfa: z.boolean(),
   pendientes: z.array(esquemaPendienteIngreso),
+  accesoMaestro: z.object({ id: z.uuid(), nombre: z.string() }).nullable(),
+  puedeAccesoMaestro: z.boolean(),
 });
 
 export const esquemaCambioContrasena = z.object({
