@@ -5,6 +5,7 @@ import { cn } from '@sige/ui/cn';
 import { AreaTexto, Campo } from '@sige/ui/components';
 import { EllipsisVertical, Expand, EyeOff, ImagePlus, Link2, Pencil, RotateCcw, X } from 'lucide-react';
 import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { DiapositivaComunicado } from '@/app/(panel)/inicio/announcement-carousel';
 import { CargadorArchivos } from '@/components/file-uploader';
 import { MensajeFormulario } from '@/components/form-message';
 import { BotonEnvio } from '@/components/submit-button';
@@ -30,6 +31,29 @@ function FormularioPublicacion({
   const [estado, accionFormulario] = useActionState(accion, ESTADO_INICIAL);
   const alGuardarActual = useRef(alGuardar);
   const prefijo = publicacion?.id ?? 'nueva';
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [imagenElegida, setImagenElegida] = useState<string | null>(null);
+  const [textos, setTextos] = useState({
+    titulo: publicacion?.titulo ?? '',
+    texto: publicacion?.texto ?? '',
+    enlace: publicacion?.enlace ?? '',
+  });
+  const imagenPrevia =
+    imagenElegida ?? (publicacion === null ? null : `/archivos/${publicacion.archivoId}`);
+
+  useEffect(() => {
+    if (archivo === null) {
+      setImagenElegida(null);
+      return undefined;
+    }
+
+    const direccion = URL.createObjectURL(archivo);
+    setImagenElegida(direccion);
+
+    return () => {
+      URL.revokeObjectURL(direccion);
+    };
+  }, [archivo]);
 
   useEffect(() => {
     alGuardarActual.current = alGuardar;
@@ -42,7 +66,18 @@ function FormularioPublicacion({
   }, [estado]);
 
   return (
-    <form action={accionFormulario} className="flex flex-col gap-4 motion-safe:animate-entrar">
+    <form
+      action={accionFormulario}
+      onInput={(evento) => {
+        const datos = new FormData(evento.currentTarget);
+        const leer = (clave: string): string => {
+          const valor = datos.get(clave);
+          return typeof valor === 'string' ? valor : '';
+        };
+        setTextos({ titulo: leer('titulo'), texto: leer('texto'), enlace: leer('enlace') });
+      }}
+      className="flex flex-col gap-4 motion-safe:animate-entrar"
+    >
       <input type="hidden" name="usuarioId" value={usuarioId} />
       {estado.exito ? null : <MensajeFormulario estado={estado} />}
       <CargadorArchivos
@@ -50,12 +85,34 @@ function FormularioPublicacion({
         etiqueta={publicacion === null ? 'Imagen' : 'Cambiar imagen'}
         ayuda={
           publicacion === null
-            ? 'PNG, JPG o WEBP. Se ve mejor horizontal (4:3), por ejemplo 1200 × 900.'
+            ? 'PNG, JPG o WEBP. Se muestra completa, sin recortes; horizontal se aprovecha mejor (por ejemplo 1600 × 900).'
             : 'Opcional. Si no sube otra, se mantiene la actual.'
         }
         maximo={1}
         error={estado.errores.subidaId}
+        alElegir={(archivos) => {
+          const elegido = archivos[0] ?? null;
+          setArchivo((anterior) => (anterior === elegido ? anterior : elegido));
+        }}
       />
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-semibold text-marino">Vista previa en su Inicio</p>
+        <div className="overflow-hidden rounded-xl border border-borde bg-superficie">
+          {imagenPrevia === null ? (
+            <p className="px-4 py-10 text-center text-sm text-apagado">
+              Elija una imagen para ver cómo quedará.
+            </p>
+          ) : (
+            <DiapositivaComunicado
+              imagen={imagenPrevia}
+              titulo={textos.titulo.trim() === '' ? null : textos.titulo}
+              texto={textos.texto.trim() === '' ? null : textos.texto}
+              enlace={textos.enlace.trim() === '' ? null : textos.enlace}
+              enlaceActivo={false}
+            />
+          )}
+        </div>
+      </div>
       <Campo
         id={`${prefijo}-titulo`}
         name="titulo"
@@ -69,7 +126,7 @@ function FormularioPublicacion({
         id={`${prefijo}-texto`}
         name="texto"
         etiqueta="Texto corto"
-        ayuda="Opcional. Se muestra debajo de la imagen."
+        ayuda="Opcional. Se muestra junto a la imagen."
         rows={2}
         maxLength={500}
         defaultValue={estado.valores.texto ?? publicacion?.texto ?? undefined}
@@ -243,12 +300,19 @@ function TarjetaPublicacion({ publicacion, usuarioId }: { publicacion: Publicaci
         publicacion.activa ? 'border-borde' : 'border-dashed border-borde',
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-xl bg-fondo">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-xl bg-marino">
+        <img
+          src={`/archivos/${publicacion.archivoId}`}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl"
+        />
         <img
           src={`/archivos/${publicacion.archivoId}`}
           alt={publicacion.titulo ?? publicacion.nombreArchivo}
           loading="lazy"
-          className={cn('size-full object-cover', !publicacion.activa && 'opacity-70 grayscale')}
+          className={cn('relative size-full object-contain', !publicacion.activa && 'opacity-70 grayscale')}
         />
         {publicacion.activa ? null : (
           <span className="absolute top-2 left-2 rounded-full bg-marino/80 px-2.5 py-1 text-xs font-semibold text-superficie">
