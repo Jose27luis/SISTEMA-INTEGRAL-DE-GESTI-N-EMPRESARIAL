@@ -7,6 +7,7 @@ export interface ActorAuditoria {
   usuarioId: string | null;
   sesionId: string | null;
   ip: string | null;
+  suplantadoPorId?: string | null;
 }
 
 export interface EntradaAuditoria {
@@ -22,7 +23,12 @@ export interface EntradaAuditoria {
 export type ClienteBaseDatos = PrismaService | Prisma.TransactionClient;
 
 export function actorDesde(usuario: UsuarioAutenticado, cliente: ContextoCliente): ActorAuditoria {
-  return { usuarioId: usuario.usuarioId, sesionId: usuario.sesionId, ip: cliente.ip };
+  return {
+    usuarioId: usuario.usuarioId,
+    sesionId: usuario.sesionId,
+    ip: cliente.ip,
+    suplantadoPorId: usuario.suplantadoPorId,
+  };
 }
 
 export function actorAnonimo(cliente: ContextoCliente): ActorAuditoria {
@@ -39,6 +45,7 @@ export class AuditoriaService {
         usuarioId: entrada.actor.usuarioId,
         sesionId: entrada.actor.sesionId,
         ip: entrada.actor.ip,
+        suplantadoPorId: entrada.actor.suplantadoPorId ?? null,
         accion: entrada.accion,
         entidad: entrada.entidad,
         entidadId: entrada.entidadId,
