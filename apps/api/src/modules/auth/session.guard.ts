@@ -48,16 +48,17 @@ export class GuardiaSesion implements CanActivate {
     solicitud.usuarioAutenticado = {
       usuarioId: sesion.usuario.id,
       sesionId: sesion.sesionId,
+      suplantadoPorId: sesion.suplantadoPorId,
       permisos: acceso.permisos,
       alcanceGlobal: acceso.alcanceGlobal,
       alcance: acceso.alcance,
-      pendientes: acceso.pendientes,
+      pendientes: sesion.suplantadoPorId === null ? acceso.pendientes : [],
     };
 
     const permiteConPendientes =
       this.reflector.getAllAndOverride<boolean | undefined>(CLAVE_PERMITIR_PENDIENTES, objetivos) === true;
 
-    if (acceso.pendientes.length > 0 && !permiteConPendientes) {
+    if (solicitud.usuarioAutenticado.pendientes.length > 0 && !permiteConPendientes) {
       throw new ForbiddenException({
         mensaje: 'Complete la configuración de seguridad de su cuenta para continuar.',
         errores: [],
