@@ -344,8 +344,6 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
           <Alerta tono="error">{tablero.error.mensaje}</Alerta>
         ) : (
           <>
-            {publicaciones.length > 0 ? <CarruselPublicaciones publicaciones={publicaciones} /> : null}
-
             <FranjaCifras
               etiqueta="Indicadores del periodo"
               cifras={[
@@ -402,16 +400,27 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
               ]}
             />
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-6',
+                publicaciones.length > 0 ? 'xl:grid-cols-5 xl:items-start' : 'xl:grid-cols-3',
+              )}
+            >
               <Panel
-                className="xl:col-span-2"
+                className={publicaciones.length > 0 ? 'xl:col-span-3' : 'xl:col-span-2'}
                 titulo="Actividad del periodo"
                 descripcion={`${String(tablero.datos.equipo.asignadas)} asignadas · ${String(tablero.datos.equipo.terminadas)} terminadas · del ${formatearFecha(tablero.datos.desde)} al ${formatearFecha(tablero.datos.hasta)}`}
               >
                 <GraficoActividad actividad={tablero.datos.actividad} granularidad={tablero.datos.granularidad} />
               </Panel>
 
-              <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
+              {publicaciones.length > 0 ? (
+                <div className="min-w-0 xl:col-span-2">
+                  <CarruselPublicaciones publicaciones={publicaciones} />
+                </div>
+              ) : (
+                <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
+              )}
             </div>
 
             {tablero.datos.carga === null ? null : (
@@ -456,7 +465,9 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
               </div>
             ) : null}
 
+            <div className={cn('grid grid-cols-1 gap-6', publicaciones.length > 0 && 'xl:grid-cols-3')}>
             <Panel
+              className={publicaciones.length > 0 ? 'xl:col-span-2' : ''}
               titulo="Atención inmediata"
               descripcion="Lo que conviene resolver primero."
             >
@@ -489,6 +500,10 @@ export default async function PaginaInicio({ searchParams }: PropiedadesPaginaIn
                 ]}
               />
             </Panel>
+            {publicaciones.length > 0 ? (
+              <PanelTareasAbiertas abiertas={tablero.datos.abiertas} enlaceTareas={enlaceTareas} />
+            ) : null}
+            </div>
 
             {modulos.length === 0 ? null : (
               <Panel titulo="Pendientes por módulo" descripcion="Resumen de obligaciones, documentos y proyectos.">
