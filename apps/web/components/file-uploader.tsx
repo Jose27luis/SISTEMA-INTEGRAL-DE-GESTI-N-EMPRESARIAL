@@ -179,12 +179,14 @@ export function CargadorArchivos({
   ayuda,
   maximo,
   error,
+  alElegir,
 }: {
   nombre: string;
   etiqueta: string;
   ayuda?: string;
   maximo: number;
   error?: string | undefined;
+  alElegir?: (archivos: File[]) => void;
 }): ReactNode {
   const id = useId();
   const [cargas, setCargas] = useState<Carga[]>([]);
@@ -243,6 +245,16 @@ export function CargadorArchivos({
       iniciar(carga);
     }
   }, [cargas, iniciar]);
+
+  const alElegirActual = useRef(alElegir);
+
+  useEffect(() => {
+    alElegirActual.current = alElegir;
+  }, [alElegir]);
+
+  useEffect(() => {
+    alElegirActual.current?.(cargas.filter(({ estado }) => estado !== 'error').map(({ archivo }) => archivo));
+  }, [cargas]);
 
   useEffect(() => {
     centinela.current?.setCustomValidity(pendientes ? 'Espere a que terminen de subir los archivos.' : '');
