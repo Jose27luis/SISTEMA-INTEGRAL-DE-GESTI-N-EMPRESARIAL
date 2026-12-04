@@ -35,6 +35,8 @@ export const CODIGOS_PERMISO = [
   'finanza:catalogos',
   'proyecto:ver',
   'proyecto:crear',
+  'workspace:usar',
+  'workspace:revisar',
 ] as const;
 
 export const esquemaCodigoPermiso = z.enum(CODIGOS_PERMISO);
