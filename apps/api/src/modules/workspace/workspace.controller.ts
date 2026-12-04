@@ -3,11 +3,13 @@ import {
   type ArchivoWorkspaceDeTarea,
   type CarpetaWorkspaceEntrada,
   type ComentarioWorkspaceEntrada,
+  type ComparticionEntrada,
   type ContenidoWorkspace,
   type DetalleArchivoWorkspace,
   type EdicionArchivoWorkspace,
   esquemaCarpetaWorkspaceEntrada,
   esquemaComentarioWorkspaceEntrada,
+  esquemaComparticionEntrada,
   esquemaEdicionArchivoWorkspace,
   esquemaFiltroWorkspace,
   esquemaMotivo,
@@ -94,6 +96,30 @@ export class WorkspaceController {
     @Cliente() cliente: ContextoCliente,
   ): Promise<void> {
     return this.gestion.archivarCarpeta(id, datos.motivo, usuario, cliente);
+  }
+
+  @Post('carpetas/:id/comparticiones')
+  @HttpCode(204)
+  @RequierePermiso('workspace:usar')
+  compartir(
+    @Param('id', validarId) id: string,
+    @Body(new ValidacionZod(esquemaComparticionEntrada)) datos: ComparticionEntrada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<void> {
+    return this.gestion.compartir(id, datos.usuarioId, usuario, cliente);
+  }
+
+  @Post('carpetas/:id/comparticiones/:comparticionId/retiro')
+  @HttpCode(204)
+  @RequierePermiso('workspace:usar')
+  dejarDeCompartir(
+    @Param('id', validarId) id: string,
+    @Param('comparticionId', validarId) comparticionId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Cliente() cliente: ContextoCliente,
+  ): Promise<void> {
+    return this.gestion.dejarDeCompartir(id, comparticionId, usuario, cliente);
   }
 
   @Post('archivos')
