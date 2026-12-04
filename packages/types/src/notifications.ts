@@ -32,6 +32,7 @@ export const TIPOS_NOTIFICACION = [
   'PRORROGA_RESUELTA',
   'WORKSPACE_ARCHIVO',
   'WORKSPACE_COMENTARIO',
+  'WORKSPACE_COMPARTIDO',
 ] as const;
 
 export const esquemaTipoNotificacion = z.enum(TIPOS_NOTIFICACION);
