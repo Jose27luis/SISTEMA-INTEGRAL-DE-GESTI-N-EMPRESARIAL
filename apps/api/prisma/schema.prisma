@@ -111,6 +111,12 @@ model Usuario {
   publicacionesCreadas    PublicacionInicio[]  @relation("PublicacionCreadaPor")
   publicacionesRetiradas  PublicacionInicio[]  @relation("PublicacionRetiradaPor")
   publicacionesRecibidas  PublicacionInicio[]  @relation("PublicacionDirigidaA")
+  carpetasWorkspace       CarpetaWorkspace[]   @relation("PropietarioCarpetaWorkspace")
+  carpetasWorkspaceArchivadas CarpetaWorkspace[] @relation("ArchivadorCarpetaWorkspace")
+  archivosWorkspace       ArchivoWorkspace[]   @relation("PropietarioArchivoWorkspace")
+  archivosWorkspaceArchivados ArchivoWorkspace[] @relation("ArchivadorArchivoWorkspace")
+  versionesWorkspace      VersionArchivoWorkspace[]
+  comentariosWorkspace    ComentarioWorkspace[]
 
   @@map("usuarios")
 }
@@ -479,6 +485,8 @@ enum TipoNotificacion {
   TAREA_ESCALADA
   PRORROGA_SOLICITADA
   PRORROGA_RESUELTA
+  WORKSPACE_ARCHIVO
+  WORKSPACE_COMENTARIO
 }
 
 enum DecisionRevision {
@@ -543,6 +551,7 @@ model Tarea {
   adjuntos      AdjuntoTarea[]
   confirmaciones ConfirmacionTarea[]
   cambiosPlazo  CambioPlazoTarea[]
+  archivosWorkspace ArchivoWorkspace[]
 
   @@index([seguimientoEstricto, estado], map: "tareas_seguimiento_idx")
 
@@ -655,6 +664,7 @@ model Archivo {
   publicacionesInicio PublicacionInicio[]
   vistaPrevia        VistaPrevia?
   subida             Subida?
+  versionesWorkspace VersionArchivoWorkspace[]
 
   @@map("archivos")
 }
@@ -1571,4 +1581,82 @@ model PublicacionInicio {
   @@index([retiradaEn, creadaEn])
   @@index([archivoId])
   @@map("publicaciones_inicio")
+}
+
+model CarpetaWorkspace {
+  id             String    @id @default(uuid()) @db.Uuid
+  propietarioId  String    @map("propietario_id") @db.Uuid
+  padreId        String?   @map("padre_id") @db.Uuid
+  nombre         String    @db.Citext
+  creadoEn       DateTime  @default(now()) @map("creado_en") @db.Timestamptz(3)
+  archivadoEn    DateTime? @map("archivado_en") @db.Timestamptz(3)
+  archivadoPorId String?   @map("archivado_por_id") @db.Uuid
+  motivoArchivo  String?   @map("motivo_archivo")
+
+  propietario  Usuario            @relation("PropietarioCarpetaWorkspace", fields: [propietarioId], references: [id])
+  archivadoPor Usuario?           @relation("ArchivadorCarpetaWorkspace", fields: [archivadoPorId], references: [id])
+  padre        CarpetaWorkspace?  @relation("CarpetasWorkspaceAnidadas", fields: [padreId], references: [id])
+  hijas        CarpetaWorkspace[] @relation("CarpetasWorkspaceAnidadas")
+  archivos     ArchivoWorkspace[]
+
+  @@index([propietarioId, padreId])
+  @@index([padreId])
+  @@map("carpetas_workspace")
+}
+
+model ArchivoWorkspace {
+  id             String    @id @default(uuid()) @db.Uuid
+  propietarioId  String    @map("propietario_id") @db.Uuid
+  carpetaId      String?   @map("carpeta_id") @db.Uuid
+  nombre         String    @db.Citext
+  tareaId        String?   @map("tarea_id") @db.Uuid
+  versionActual  Int       @default(1) @map("version_actual")
+  creadoEn       DateTime  @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn  DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  archivadoEn    DateTime? @map("archivado_en") @db.Timestamptz(3)
+  archivadoPorId String?   @map("archivado_por_id") @db.Uuid
+  motivoArchivo  String?   @map("motivo_archivo")
+
+  propietario  Usuario                   @relation("PropietarioArchivoWorkspace", fields: [propietarioId], references: [id])
+  archivadoPor Usuario?                  @relation("ArchivadorArchivoWorkspace", fields: [archivadoPorId], references: [id])
+  carpeta      CarpetaWorkspace?         @relation(fields: [carpetaId], references: [id])
+  tarea        Tarea?                    @relation(fields: [tareaId], references: [id])
+  versiones    VersionArchivoWorkspace[]
+  comentarios  ComentarioWorkspace[]
+
+  @@index([propietarioId, carpetaId])
+  @@index([carpetaId])
+  @@index([tareaId])
+  @@map("archivos_workspace")
+}
+
+model VersionArchivoWorkspace {
+  id                 String   @id @default(uuid()) @db.Uuid
+  archivoWorkspaceId String   @map("archivo_workspace_id") @db.Uuid
+  numero             Int
+  archivoId          String   @map("archivo_id") @db.Uuid
+  cargadoPorId       String   @map("cargado_por_id") @db.Uuid
+  cargadoEn          DateTime @default(now()) @map("cargado_en") @db.Timestamptz(3)
+
+  archivoWorkspace ArchivoWorkspace @relation(fields: [archivoWorkspaceId], references: [id])
+  archivo          Archivo          @relation(fields: [archivoId], references: [id])
+  cargadoPor       Usuario          @relation(fields: [cargadoPorId], references: [id])
+
+  @@unique([archivoWorkspaceId, numero])
+  @@index([archivoId])
+  @@map("versiones_archivo_workspace")
+}
+
+model ComentarioWorkspace {
+  id                 String   @id @default(uuid()) @db.Uuid
+  archivoWorkspaceId String   @map("archivo_workspace_id") @db.Uuid
+  autorId            String   @map("autor_id") @db.Uuid
+  texto              String
+  creadoEn           DateTime @default(now()) @map("creado_en") @db.Timestamptz(3)
+
+  archivoWorkspace ArchivoWorkspace @relation(fields: [archivoWorkspaceId], references: [id])
+  autor            Usuario          @relation(fields: [autorId], references: [id])
+
+  @@index([archivoWorkspaceId, creadoEn])
+  @@map("comentarios_workspace")
 }
