@@ -3,6 +3,7 @@
 import {
   esquemaCarpetaWorkspaceEntrada,
   esquemaComentarioWorkspaceEntrada,
+  esquemaComparticionEntrada,
   esquemaEdicionArchivoWorkspace,
   esquemaMotivo,
   esquemaNombreCarpetaWorkspace,
@@ -215,4 +216,48 @@ export async function comentarArchivo(id: string, _anterior: EstadoFormulario, d
 
   refrescar();
   return estadoExitoso('Comentario enviado.');
+}
+
+export async function compartirCarpeta(carpetaId: string, _anterior: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  if (!idValido(carpetaId)) {
+    return ERROR_IDENTIFICADOR;
+  }
+
+  const valores = valoresDeFormulario(datos);
+  const entrada = esquemaComparticionEntrada.safeParse({ usuarioId: leerTexto(datos, 'usuarioId') });
+
+  if (!entrada.success) {
+    return estadoDesdeProblemas(entrada.error.issues, valores);
+  }
+
+  const resultado = await solicitarApi(`/workspace/carpetas/${carpetaId}/comparticiones`, {
+    metodo: 'POST',
+    cuerpo: entrada.data,
+    esquema: z.unknown(),
+  });
+
+  if (!resultado.ok) {
+    return estadoConError(resultado.error, valores);
+  }
+
+  refrescar();
+  return estadoExitoso('Carpeta compartida. La persona recibió un aviso.');
+}
+
+export async function dejarDeCompartir(carpetaId: string, comparticionId: string): Promise<EstadoFormulario> {
+  if (!idValido(carpetaId) || !idValido(comparticionId)) {
+    return ERROR_IDENTIFICADOR;
+  }
+
+  const resultado = await solicitarApi(`/workspace/carpetas/${carpetaId}/comparticiones/${comparticionId}/retiro`, {
+    metodo: 'POST',
+    esquema: z.unknown(),
+  });
+
+  if (!resultado.ok) {
+    return estadoConError(resultado.error, {});
+  }
+
+  refrescar();
+  return estadoExitoso('Se dejó de compartir la carpeta.');
 }
