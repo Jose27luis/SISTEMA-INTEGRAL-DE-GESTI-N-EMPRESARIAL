@@ -1,6 +1,6 @@
 import { type ArchivoWorkspace, esquemaContenidoWorkspace, esquemaOpcionesWorkspace } from '@sige/types';
 import { Alerta, Insignia } from '@sige/ui/components';
-import { Archive, ChevronRight, Folder, FolderTree, MessageSquare } from 'lucide-react';
+import { Archive, ChevronRight, Folder, FolderInput, FolderTree, MessageSquare, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -116,6 +116,7 @@ export default async function PaginaWorkspace({ searchParams }: PropiedadesPagin
   const propio = datos.esPropio;
   const dueno = datos.propietario.id;
   const vacio = datos.carpetas.length === 0 && datos.archivos.length === 0;
+  const puedeRevisar = opciones.ok && opciones.datos.puedeRevisar;
 
   return (
     <>
@@ -123,12 +124,12 @@ export default async function PaginaWorkspace({ searchParams }: PropiedadesPagin
         titulo="Workspace"
         descripcion={
           propio
-            ? 'Su espacio de trabajo: ordene sus archivos en carpetas y enlácelos a sus tareas para que los revisen.'
-            : `Espacio de trabajo de ${datos.propietario.nombre}. Puede ver, descargar y comentar sus archivos.`
+            ? 'Su espacio de trabajo: ordene sus archivos en carpetas, enlácelos a sus tareas y comparta carpetas con quien deba revisarlas.'
+            : puedeRevisar
+              ? `Espacio de trabajo de ${datos.propietario.nombre}. Puede ver, descargar y comentar sus archivos.`
+              : `Carpetas que ${datos.propietario.nombre} compartió con usted. Puede ver, descargar y comentar sus archivos.`
         }
-        acciones={
-          opciones.ok && opciones.datos.puedeRevisar ? <SelectorPersona personas={opciones.datos.personas} actual={dueno} /> : null
-        }
+        acciones={opciones.ok && puedeRevisar ? <SelectorPersona personas={opciones.datos.personas} actual={dueno} /> : null}
       />
       <div className="flex flex-col gap-5">
         <nav aria-label="Ubicación" className="flex flex-wrap items-center justify-between gap-3">
@@ -167,20 +168,53 @@ export default async function PaginaWorkspace({ searchParams }: PropiedadesPagin
               ))
             )}
           </ol>
-          <Link
-            href={datos.archivados ? enlaceWorkspace(propio, dueno) : enlaceWorkspace(propio, dueno, { archivados: '1' })}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-marino-claro hover:bg-fondo"
-          >
-            <Archive aria-hidden="true" className="size-4" />
-            {datos.archivados ? 'Volver a las carpetas' : 'Ver archivados'}
-          </Link>
+          {propio || puedeRevisar ? (
+            <Link
+              href={datos.archivados ? enlaceWorkspace(propio, dueno) : enlaceWorkspace(propio, dueno, { archivados: '1' })}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-marino-claro hover:bg-fondo"
+            >
+              <Archive aria-hidden="true" className="size-4" />
+              {datos.archivados ? 'Volver a las carpetas' : 'Ver archivados'}
+            </Link>
+          ) : null}
         </nav>
 
         {datos.puedeEditar ? (
-          <HerramientasWorkspace carpetaId={datos.carpeta?.id ?? null} tareas={opciones.ok ? opciones.datos.tareas : []} />
+          <HerramientasWorkspace
+            carpetaId={datos.carpeta?.id ?? null}
+            tareas={opciones.ok ? opciones.datos.tareas : []}
+            companeros={opciones.ok ? opciones.datos.companeros : []}
+            comparticiones={datos.comparticiones}
+          />
         ) : null}
 
-        {vacio ? (
+        {datos.compartidas.length === 0 ? null : (
+          <section aria-labelledby="titulo-compartidas" className="flex flex-col gap-3">
+            <h2 id="titulo-compartidas" className="text-sm font-semibold tracking-wide text-apagado uppercase">
+              Compartido conmigo
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {datos.compartidas.map((compartida) => (
+                <li key={compartida.carpetaId}>
+                  <Link
+                    href={`/workspace?usuario=${compartida.propietario.id}&carpeta=${compartida.carpetaId}`}
+                    className="flex items-center gap-3 rounded-xl border border-marino-claro/30 bg-marino-claro/5 p-3 transition-shadow hover:shadow-[0_4px_14px_rgb(1_41_93/0.08)]"
+                  >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-superficie text-marino-claro">
+                      <FolderInput aria-hidden="true" className="size-6" />
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate font-semibold text-tinta">{compartida.nombre}</span>
+                      <span className="truncate text-xs text-apagado">De {compartida.propietario.nombre}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {vacio && (datos.compartidas.length === 0 || datos.carpeta !== null) ? (
           <div className="grid place-items-center gap-2 rounded-xl border border-dashed border-borde bg-superficie px-6 py-12 text-center">
             <Folder aria-hidden="true" className="size-10 text-borde" />
             <p className="font-semibold text-tinta">
@@ -216,6 +250,12 @@ export default async function PaginaWorkspace({ searchParams }: PropiedadesPagin
                         {carpeta.subcarpetas === 0 ? '' : `${String(carpeta.subcarpetas)} ${carpeta.subcarpetas === 1 ? 'carpeta' : 'carpetas'} · `}
                         {carpeta.archivos} {carpeta.archivos === 1 ? 'archivo' : 'archivos'}
                       </span>
+                      {propio && carpeta.compartidaCon > 0 ? (
+                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-marino-claro">
+                          <Users aria-hidden="true" className="size-3.5" />
+                          Compartida con {carpeta.compartidaCon}
+                        </span>
+                      ) : null}
                     </span>
                   </Link>
                   {datos.puedeEditar ? <AccionesCarpeta carpeta={{ id: carpeta.id, nombre: carpeta.nombre }} /> : null}
