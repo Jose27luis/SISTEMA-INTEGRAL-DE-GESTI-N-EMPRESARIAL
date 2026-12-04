@@ -19,6 +19,7 @@ import { filtroDocumentosVisibles } from '../documents/document-visibility';
 import { filtroProyectosVisibles } from '../projects/project-visibility';
 import { AlmacenArchivos } from '../storage/file-storage';
 import { MIMES_OFFICE } from '../uploads/upload-type';
+import { raizCompartida } from '../workspace/workspace-sharing';
 import { AccesoTareasService } from './task-access.service';
 
 const TIPOS_CON_VISTA_PREVIA = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
@@ -339,7 +340,7 @@ export class ArchivosTareaService {
         comprobantesEgreso: { take: 1, select: { id: true } },
         entregables: { take: 1, select: { etapa: { select: { proyectoId: true } } } },
         publicacionesInicio: { select: { paraTodos: true, rolIds: true, usuarioId: true, retiradaEn: true } },
-        versionesWorkspace: { take: 1, select: { archivoWorkspace: { select: { propietarioId: true, tareaId: true } } } },
+        versionesWorkspace: { take: 1, select: { archivoWorkspace: { select: { propietarioId: true, tareaId: true, carpetaId: true } } } },
       },
     });
 
@@ -376,7 +377,10 @@ export class ArchivosTareaService {
         espacio.tareaId !== null &&
         (await this.prisma.tarea.count({ where: { AND: [{ id: espacio.tareaId }, this.acceso.filtroVisible(usuario)] } })) > 0;
 
-      if (espacio.propietarioId !== usuario.usuarioId && !usuario.permisos.has('workspace:revisar') && !tareaVisible) {
+      const carpetaCompartida =
+        espacio.carpetaId !== null && (await raizCompartida(this.prisma, espacio.carpetaId, usuario.usuarioId)) !== null;
+
+      if (espacio.propietarioId !== usuario.usuarioId && !usuario.permisos.has('workspace:revisar') && !tareaVisible && !carpetaCompartida) {
         await denegar('Archivo del Workspace de otra persona');
       }
     } else if (proyectoId !== undefined) {
