@@ -359,6 +359,101 @@ export class GestionWorkspaceService {
     await this.notificaciones.publicar(notificados);
   }
 
+  async compartir(carpetaId: string, usuarioId: string, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<void> {
+    const carpeta = await this.carpetaExistente(carpetaId, usuario);
+
+    if (usuarioId === usuario.usuarioId) {
+      throw errorCampo('usuarioId', 'La carpeta ya es suya.');
+    }
+
+    const [persona, autor] = await Promise.all([
+      this.prisma.usuario.findFirst({ where: { id: usuarioId, activo: true }, select: { id: true } }),
+      this.prisma.usuario.findUniqueOrThrow({ where: { id: usuario.usuarioId }, select: { nombre: true } }),
+    ]);
+
+    if (persona === null) {
+      throw errorCampo('usuarioId', 'Elija a una persona activa.');
+    }
+
+    let notificados: string[];
+
+    try {
+      notificados = await this.prisma.$transaction(async (tx) => {
+        const comparticion = await tx.comparticionCarpetaWorkspace.create({
+          data: { carpetaId, usuarioId, compartidaPorId: usuario.usuarioId },
+        });
+
+        await this.auditoria.registrar(
+          {
+            actor: actorDesde(usuario, contexto),
+            accion: 'CREAR',
+            entidad: 'comparticion_workspace',
+            entidadId: comparticion.id,
+            despues: { carpetaId, usuarioId },
+          },
+          tx,
+        );
+
+        return this.notificaciones.crear(
+          {
+            destinatarios: [usuarioId],
+            tipo: 'WORKSPACE_COMPARTIDO',
+            titulo: `Carpeta compartida: ${recortar(carpeta.nombre, 80)}`,
+            mensaje: `${autor.nombre} le compartió la carpeta «${recortar(carpeta.nombre, 80)}» de su Workspace.`,
+            enlace: `/workspace?usuario=${usuario.usuarioId}&carpeta=${carpetaId}`,
+            entidad: 'carpeta_workspace',
+            entidadId: carpetaId,
+          },
+          usuario.usuarioId,
+          tx,
+        );
+      });
+    } catch (error) {
+      if (esViolacionDeUnicidad(error)) {
+        throw new ConflictException({
+          mensaje: 'La carpeta ya está compartida con esa persona.',
+          errores: [{ campo: 'usuarioId', mensaje: 'Elija a otra persona.' }],
+        });
+      }
+
+      throw error;
+    }
+
+    await this.notificaciones.publicar(notificados);
+  }
+
+  async dejarDeCompartir(
+    carpetaId: string,
+    comparticionId: string,
+    usuario: UsuarioAutenticado,
+    contexto: ContextoCliente,
+  ): Promise<void> {
+    await this.carpetaExistente(carpetaId, usuario);
+
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.comparticionCarpetaWorkspace.updateMany({
+        where: { id: comparticionId, carpetaId, retiradaEn: null },
+        data: { retiradaEn: new Date(), retiradaPorId: usuario.usuarioId },
+      });
+
+      if (count === 0) {
+        throw new NotFoundException({ mensaje: 'Esa persona ya no tiene la carpeta compartida.', errores: [] });
+      }
+
+      await this.auditoria.registrar(
+        {
+          actor: actorDesde(usuario, contexto),
+          accion: 'ANULAR',
+          entidad: 'comparticion_workspace',
+          entidadId: comparticionId,
+          antes: { vigente: true },
+          despues: { vigente: false, carpetaId },
+        },
+        tx,
+      );
+    });
+  }
+
   private async carpetaExistente(id: string, usuario: UsuarioAutenticado): Promise<{ id: string; nombre: string }> {
     const carpeta = await this.prisma.carpetaWorkspace.findFirst({
       where: { id, propietarioId: usuario.usuarioId, archivadoEn: null },
