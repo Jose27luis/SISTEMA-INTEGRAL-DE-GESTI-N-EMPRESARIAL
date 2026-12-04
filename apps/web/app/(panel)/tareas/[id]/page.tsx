@@ -1,4 +1,4 @@
-import { esquemaTareaDetalle } from '@sige/types';
+import { esquemaArchivoWorkspaceDeTarea, esquemaTareaDetalle } from '@sige/types';
 import { Alerta, Insignia, Tarjeta } from '@sige/ui/components';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -79,6 +79,8 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
   }
 
   const tarea = resultado.datos;
+  const enlazados = await solicitarApi(`/workspace/tareas/${id}`, { esquema: z.array(esquemaArchivoWorkspaceDeTarea) });
+  const archivosWorkspace = enlazados.ok ? enlazados.datos : [];
   const seguimiento = tarea.seguimiento;
   const paso = siguientePaso(tarea);
   const prorrogaPendiente = seguimiento.prorrogas.find(({ estado }) => estado === 'PENDIENTE') ?? null;
@@ -242,6 +244,30 @@ export default async function PaginaTarea({ params }: PropiedadesPaginaTarea): P
                 {tarea.adjuntos.map((adjunto) => (
                   <li key={adjunto.id} className="min-w-0">
                     <ArchivoAdjunto id={adjunto.id} nombre={adjunto.nombre} tamanoBytes={adjunto.tamanoBytes} />
+                  </li>
+                ))}
+              </ul>
+            </Tarjeta>
+          )}
+
+          {archivosWorkspace.length === 0 ? null : (
+            <Tarjeta
+              titulo={`Archivos del Workspace (${String(archivosWorkspace.length)})`}
+              descripcion="Archivos de trabajo enlazados a esta tarea desde el Workspace."
+            >
+              <ul className="grid gap-2 @container sm:grid-cols-2">
+                {archivosWorkspace.map((archivo) => (
+                  <li key={archivo.id} className="flex min-w-0 flex-col gap-1">
+                    <ArchivoAdjunto id={archivo.archivoId} nombre={archivo.nombre} tamanoBytes={archivo.tamanoBytes} />
+                    <p className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-apagado">
+                      <span>
+                        {archivo.propietario.nombre} · {formatearFechaHora(archivo.actualizadoEn)}
+                        {archivo.versionActual > 1 ? ` · Versión ${String(archivo.versionActual)}` : ''}
+                      </span>
+                      <Link href={`/workspace/archivos/${archivo.id}`} className="font-semibold text-marino-claro hover:underline">
+                        Comentar
+                      </Link>
+                    </p>
                   </li>
                 ))}
               </ul>
