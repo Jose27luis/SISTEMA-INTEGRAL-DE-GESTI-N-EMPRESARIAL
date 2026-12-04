@@ -4332,7 +4332,11 @@ La interfaz la revisa el usuario.
 
 **Ajuste del 04/12/2026 (compartir carpetas):** el permiso por rol deja ver el Workspace de todos. Gerencia pidió que cada persona elija, desde su propio Workspace, quién puede ver sus carpetas.
 
-- **Cómo se comparte:** dentro de una carpeta propia, el botón «Compartir carpeta» permite elegir a una persona activa. El mismo panel muestra con quiénes está compartida y permite «Quitar» a cada una.
+- **Cómo se comparte:** dentro de una carpeta propia, el botón «Compartir carpeta» abre una lista de personas activas con casillas y buscador (sin distinguir tildes), para **marcar varias a la vez**, hasta 50 por envío.
+  - «Marcar las mostradas» marca a todas las que coinciden con la búsqueda.
+  - Las personas que ya tienen la carpeta no aparecen en la lista.
+  - Si entre las marcadas hay alguna que ya la tenía, se comparte solo con las nuevas. Si todas la tenían, se rechaza (409).
+  - El mismo panel muestra con quiénes está compartida y permite «Quitar» a cada una.
 - **Qué ve quien la recibe:** esa carpeta con sus subcarpetas y archivos. Puede ver, descargar y comentar, pero no subir, mover ni archivar. El resto del Workspace sigue privado, y la ruta de ubicación empieza en la carpeta compartida.
 - **Dónde lo encuentra:** recibe el aviso «Carpeta compartida: …» y en su Workspace aparece la sección «Compartido conmigo».
 - **Marcas en la carpeta:** las carpetas propias compartidas muestran «Compartida con N».
