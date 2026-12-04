@@ -79,7 +79,15 @@ export const esquemaCompartidaConmigo = z.object({
 });
 export type CompartidaConmigo = z.infer<typeof esquemaCompartidaConmigo>;
 
-export const esquemaComparticionEntrada = z.object({ usuarioId: z.uuid('Elija a la persona.') });
+export const MAXIMO_PERSONAS_POR_COMPARTICION = 50;
+
+export const esquemaComparticionEntrada = z.object({
+  usuarioIds: z
+    .array(z.uuid())
+    .min(1, 'Marque al menos a una persona.')
+    .max(MAXIMO_PERSONAS_POR_COMPARTICION, `Máximo ${String(MAXIMO_PERSONAS_POR_COMPARTICION)} personas por vez.`)
+    .refine((ids) => new Set(ids).size === ids.length, 'Hay personas repetidas.'),
+});
 export type ComparticionEntrada = z.infer<typeof esquemaComparticionEntrada>;
 
 export const esquemaComparticionWorkspace = z.object({
