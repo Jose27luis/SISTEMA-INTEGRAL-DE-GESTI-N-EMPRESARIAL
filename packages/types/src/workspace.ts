@@ -67,8 +67,27 @@ export const esquemaCarpetaWorkspace = z.object({
   subcarpetas: z.number().int().nonnegative(),
   archivos: z.number().int().nonnegative(),
   creadoEn: z.string(),
+  compartidaCon: z.number().int().nonnegative(),
 });
 export type CarpetaWorkspace = z.infer<typeof esquemaCarpetaWorkspace>;
+
+export const esquemaCompartidaConmigo = z.object({
+  carpetaId: z.uuid(),
+  nombre: z.string(),
+  propietario: esquemaPersona,
+  compartidaEn: z.string(),
+});
+export type CompartidaConmigo = z.infer<typeof esquemaCompartidaConmigo>;
+
+export const esquemaComparticionEntrada = z.object({ usuarioId: z.uuid('Elija a la persona.') });
+export type ComparticionEntrada = z.infer<typeof esquemaComparticionEntrada>;
+
+export const esquemaComparticionWorkspace = z.object({
+  id: z.uuid(),
+  persona: esquemaPersona,
+  compartidaEn: z.string(),
+});
+export type ComparticionWorkspace = z.infer<typeof esquemaComparticionWorkspace>;
 
 export const esquemaArchivoWorkspace = z.object({
   id: z.uuid(),
@@ -95,11 +114,14 @@ export const esquemaContenidoWorkspace = z.object({
   ruta: z.array(z.object({ id: z.uuid(), nombre: z.string() })),
   carpetas: z.array(esquemaCarpetaWorkspace),
   archivos: z.array(esquemaArchivoWorkspace),
+  compartidas: z.array(esquemaCompartidaConmigo),
+  comparticiones: z.array(esquemaComparticionWorkspace),
 });
 export type ContenidoWorkspace = z.infer<typeof esquemaContenidoWorkspace>;
 
 export const esquemaOpcionesWorkspace = z.object({
   personas: z.array(esquemaPersona),
+  companeros: z.array(esquemaPersona),
   tareas: z.array(esquemaTareaWorkspace),
   carpetas: z.array(esquemaRutaCarpetaWorkspace),
   puedeRevisar: z.boolean(),
