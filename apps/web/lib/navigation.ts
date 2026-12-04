@@ -13,6 +13,7 @@ export type IconoNavegacion =
   | 'cronograma'
   | 'tipos-obligacion'
   | 'documentos'
+  | 'workspace'
   | 'tipos-documento'
   | 'recurrentes'
   | 'plantillas'
@@ -73,6 +74,7 @@ export const NAVEGACION: GrupoNavegacion[] = [
       },
       { ruta: '/proyectos', etiqueta: 'Proyectos', icono: 'proyectos', permiso: 'proyecto:ver' },
       { ruta: '/documentos', etiqueta: 'Documentos', icono: 'documentos', permiso: 'documento:ver' },
+      { ruta: '/workspace', etiqueta: 'Workspace', icono: 'workspace', permiso: 'workspace:usar' },
       { ruta: '/clientes', etiqueta: 'Clientes', icono: 'clientes', permiso: 'cliente:ver' },
       { ruta: '/personal', etiqueta: 'Personal', icono: 'personal', permiso: 'personal:ver' },
       { ruta: '/reportes', etiqueta: 'Reportes', icono: 'reportes', permiso: 'reporte:personal' },
