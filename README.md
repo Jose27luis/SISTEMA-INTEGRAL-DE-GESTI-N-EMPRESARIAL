@@ -4330,6 +4330,32 @@ Pedido de Gerencia (04/12/2026): registrar un avance resultaba complicado cuando
 
 La interfaz la revisa el usuario.
 
+**Ajuste del 04/12/2026 (compartir carpetas):** el permiso por rol deja ver el Workspace de todos. Gerencia pidió que cada persona elija, desde su propio Workspace, quién puede ver sus carpetas.
+
+- **Cómo se comparte:** dentro de una carpeta propia, el botón «Compartir carpeta» permite elegir a una persona activa. El mismo panel muestra con quiénes está compartida y permite «Quitar» a cada una.
+- **Qué ve quien la recibe:** esa carpeta con sus subcarpetas y archivos. Puede ver, descargar y comentar, pero no subir, mover ni archivar. El resto del Workspace sigue privado, y la ruta de ubicación empieza en la carpeta compartida.
+- **Dónde lo encuentra:** recibe el aviso «Carpeta compartida: …» y en su Workspace aparece la sección «Compartido conmigo».
+- **Marcas en la carpeta:** las carpetas propias compartidas muestran «Compartida con N».
+- **Nada se borra:** dejar de compartir marca la compartición como retirada, con fecha y autor. Compartir y dejar de compartir quedan en la auditoría (`comparticion_workspace`). Una carpeta archivada deja de estar compartida.
+- **Permiso de revisión:** Gerencia decidió que `workspace:revisar` quede solo para Gerencia. Quitárselo a Contabilidad y Administración se hace desde Roles y permisos, porque la migración no borra filas.
+- **Técnica:**
+  - Migración `20261213120000_workspace_compartir`: tabla `comparticiones_carpeta_workspace`, con una compartición vigente por carpeta y persona (índice único parcial), validaciones y el aviso `WORKSPACE_COMPARTIDO`.
+  - Rutas `POST /workspace/carpetas/:id/comparticiones` y `POST /workspace/carpetas/:id/comparticiones/:comparticionId/retiro`.
+  - `/archivos/:id` también reconoce las carpetas compartidas.
+
+**Verificación por la API** en el entorno de prueba:
+
+- **Antes de compartir:** la persona de Comercial recibió 403 en el Workspace de la asistente.
+- **Al compartir «Diciembre»:**
+  - Recibió el aviso y la carpeta apareció en «Compartido conmigo».
+  - En el Workspace de la asistente vio solo esa carpeta; la carpeta «Privada» dio 403.
+  - Dentro de la subcarpeta, la ruta empezó en «Diciembre».
+  - Abrió el archivo y lo comentó, y la edición le dio 403.
+- **Otra asistente sin compartición:** recibió 403.
+- **Rechazos:** compartir dos veces con la misma persona (409) y compartir consigo misma (400).
+- **Dejar de compartir:** volvió el 403, y se pudo compartir de nuevo.
+- **Páginas:** todas respondieron 200 sin errores en los registros.
+
 ---
 
 ## Licencia y titularidad
