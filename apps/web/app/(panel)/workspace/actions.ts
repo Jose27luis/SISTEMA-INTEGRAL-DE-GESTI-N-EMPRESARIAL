@@ -224,7 +224,7 @@ export async function compartirCarpeta(carpetaId: string, _anterior: EstadoFormu
   }
 
   const valores = valoresDeFormulario(datos);
-  const entrada = esquemaComparticionEntrada.safeParse({ usuarioId: leerTexto(datos, 'usuarioId') });
+  const entrada = esquemaComparticionEntrada.safeParse({ usuarioIds: leerLista(datos, 'usuarioIds') });
 
   if (!entrada.success) {
     return estadoDesdeProblemas(entrada.error.issues, valores);
@@ -233,7 +233,7 @@ export async function compartirCarpeta(carpetaId: string, _anterior: EstadoFormu
   const resultado = await solicitarApi(`/workspace/carpetas/${carpetaId}/comparticiones`, {
     metodo: 'POST',
     cuerpo: entrada.data,
-    esquema: z.unknown(),
+    esquema: z.object({ compartidas: z.number().int().nonnegative() }),
   });
 
   if (!resultado.ok) {
@@ -241,7 +241,13 @@ export async function compartirCarpeta(carpetaId: string, _anterior: EstadoFormu
   }
 
   refrescar();
-  return estadoExitoso('Carpeta compartida. La persona recibió un aviso.');
+  const { compartidas } = resultado.datos;
+
+  return estadoExitoso(
+    compartidas === 1
+      ? 'Carpeta compartida con 1 persona. Recibió un aviso.'
+      : `Carpeta compartida con ${String(compartidas)} personas. Cada una recibió un aviso.`,
+  );
 }
 
 export async function dejarDeCompartir(carpetaId: string, comparticionId: string): Promise<EstadoFormulario> {
