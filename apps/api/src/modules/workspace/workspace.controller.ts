@@ -99,15 +99,15 @@ export class WorkspaceController {
   }
 
   @Post('carpetas/:id/comparticiones')
-  @HttpCode(204)
+  @HttpCode(200)
   @RequierePermiso('workspace:usar')
-  compartir(
+  async compartir(
     @Param('id', validarId) id: string,
     @Body(new ValidacionZod(esquemaComparticionEntrada)) datos: ComparticionEntrada,
     @UsuarioActual() usuario: UsuarioAutenticado,
     @Cliente() cliente: ContextoCliente,
-  ): Promise<void> {
-    return this.gestion.compartir(id, datos.usuarioId, usuario, cliente);
+  ): Promise<{ compartidas: number }> {
+    return { compartidas: await this.gestion.compartir(id, datos.usuarioIds, usuario, cliente) };
   }
 
   @Post('carpetas/:id/comparticiones/:comparticionId/retiro')
