@@ -4,6 +4,9 @@ import type { ContextoCliente, UsuarioAutenticado } from '../../common/auth/auth
 import { PrismaService } from '../../prisma/prisma.service';
 import { actorDesde, AuditoriaService, type ClienteBaseDatos } from '../audit/audit.service';
 import { AccesoTareasService } from '../tasks/task-access.service';
+import { raizCompartida } from './workspace-sharing';
+
+export type AlcanceWorkspace = 'PROPIO' | 'REVISION' | 'COMPARTIDO';
 
 export const ESTADOS_TAREA_ABIERTA = ['PENDIENTE', 'EN_PROCESO', 'EN_REVISION', 'OBSERVADA', 'CORREGIDA'] as const;
 
@@ -50,18 +53,40 @@ export class AccesoWorkspaceService {
     return usuario.permisos.has('workspace:revisar');
   }
 
-  async asegurarEspacioVisible(propietarioId: string, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<{ id: string; nombre: string }> {
+  async asegurarEspacioVisible(
+    propietarioId: string,
+    usuario: UsuarioAutenticado,
+    contexto: ContextoCliente,
+  ): Promise<{ propietario: { id: string; nombre: string }; alcance: AlcanceWorkspace }> {
     const propietario = await this.prisma.usuario.findUnique({ where: { id: propietarioId }, select: { id: true, nombre: true } });
 
     if (propietario === null) {
       throw new NotFoundException({ mensaje: 'La persona no existe.', errores: [] });
     }
 
-    if (propietarioId !== usuario.usuarioId && !this.puedeRevisar(usuario)) {
-      await this.denegar('usuario', propietarioId, 'Workspace de otra persona sin permiso de revisión', usuario, contexto);
+    if (propietarioId === usuario.usuarioId) {
+      return { propietario, alcance: 'PROPIO' };
     }
 
-    return propietario;
+    if (this.puedeRevisar(usuario)) {
+      return { propietario, alcance: 'REVISION' };
+    }
+
+    const compartidas = await this.prisma.comparticionCarpetaWorkspace.count({
+      where: { usuarioId: usuario.usuarioId, retiradaEn: null, carpeta: { propietarioId, archivadoEn: null } },
+    });
+
+    if (compartidas === 0) {
+      await this.denegar('usuario', propietarioId, 'Workspace de otra persona sin carpetas compartidas', usuario, contexto);
+    }
+
+    return { propietario, alcance: 'COMPARTIDO' };
+  }
+
+  async raizCompartidaVisible(carpetaId: string, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<string> {
+    const raiz = await raizCompartida(this.prisma, carpetaId, usuario.usuarioId);
+
+    return raiz ?? this.denegar('carpeta_workspace', carpetaId, 'Carpeta del Workspace no compartida', usuario, contexto);
   }
 
   async archivoVisible(id: string, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<ArchivoWorkspaceBase> {
@@ -81,6 +106,10 @@ export class AccesoWorkspaceService {
       if (visible > 0) {
         return archivo;
       }
+    }
+
+    if (archivo.carpetaId !== null && (await raizCompartida(this.prisma, archivo.carpetaId, usuario.usuarioId)) !== null) {
+      return archivo;
     }
 
     return this.denegar('archivo_workspace', id, 'Archivo del Workspace de otra persona', usuario, contexto);
