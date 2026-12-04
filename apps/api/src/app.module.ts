@@ -24,6 +24,7 @@ import { TareasModule } from './modules/tasks/tasks.module';
 import { PlantillasModule } from './modules/templates/templates.module';
 import { SubidasModule } from './modules/uploads/uploads.module';
 import { UsuariosModule } from './modules/users/users.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { UsuariosModule } from './modules/users/users.module';
     FinanzasModule,
     ProyectosModule,
     SubidasModule,
+    WorkspaceModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: GuardiaSesion },
