@@ -117,6 +117,9 @@ model Usuario {
   archivosWorkspaceArchivados ArchivoWorkspace[] @relation("ArchivadorArchivoWorkspace")
   versionesWorkspace      VersionArchivoWorkspace[]
   comentariosWorkspace    ComentarioWorkspace[]
+  carpetasCompartidasConmigo ComparticionCarpetaWorkspace[] @relation("ComparticionRecibida")
+  carpetasQueCompartio    ComparticionCarpetaWorkspace[] @relation("ComparticionHecha")
+  comparticionesRetiradas ComparticionCarpetaWorkspace[] @relation("ComparticionRetirada")
 
   @@map("usuarios")
 }
@@ -487,6 +490,7 @@ enum TipoNotificacion {
   PRORROGA_RESUELTA
   WORKSPACE_ARCHIVO
   WORKSPACE_COMENTARIO
+  WORKSPACE_COMPARTIDO
 }
 
 enum DecisionRevision {
@@ -1598,6 +1602,7 @@ model CarpetaWorkspace {
   padre        CarpetaWorkspace?  @relation("CarpetasWorkspaceAnidadas", fields: [padreId], references: [id])
   hijas        CarpetaWorkspace[] @relation("CarpetasWorkspaceAnidadas")
   archivos     ArchivoWorkspace[]
+  comparticiones ComparticionCarpetaWorkspace[]
 
   @@index([propietarioId, padreId])
   @@index([padreId])
@@ -1659,4 +1664,23 @@ model ComentarioWorkspace {
 
   @@index([archivoWorkspaceId, creadoEn])
   @@map("comentarios_workspace")
+}
+
+model ComparticionCarpetaWorkspace {
+  id              String    @id @default(uuid()) @db.Uuid
+  carpetaId       String    @map("carpeta_id") @db.Uuid
+  usuarioId       String    @map("usuario_id") @db.Uuid
+  compartidaPorId String    @map("compartida_por_id") @db.Uuid
+  compartidaEn    DateTime  @default(now()) @map("compartida_en") @db.Timestamptz(3)
+  retiradaEn      DateTime? @map("retirada_en") @db.Timestamptz(3)
+  retiradaPorId   String?   @map("retirada_por_id") @db.Uuid
+
+  carpeta       CarpetaWorkspace @relation(fields: [carpetaId], references: [id])
+  usuario       Usuario          @relation("ComparticionRecibida", fields: [usuarioId], references: [id])
+  compartidaPor Usuario          @relation("ComparticionHecha", fields: [compartidaPorId], references: [id])
+  retiradaPor   Usuario?         @relation("ComparticionRetirada", fields: [retiradaPorId], references: [id])
+
+  @@index([carpetaId, retiradaEn])
+  @@index([usuarioId, retiradaEn])
+  @@map("comparticiones_carpeta_workspace")
 }
