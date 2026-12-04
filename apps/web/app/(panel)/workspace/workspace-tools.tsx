@@ -1,17 +1,18 @@
 'use client';
 
-import { MAXIMO_ARCHIVOS_POR_ENVIO, type TareaWorkspace } from '@sige/types';
+import { type ComparticionWorkspace, MAXIMO_ARCHIVOS_POR_ENVIO, type TareaWorkspace } from '@sige/types';
 import { cn } from '@sige/ui/cn';
 import { Boton, Campo, Seleccion } from '@sige/ui/components';
-import { Archive, EllipsisVertical, FolderPlus, Pencil, Upload } from 'lucide-react';
+import { Archive, EllipsisVertical, FolderPlus, Pencil, Share2, Upload, UserMinus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useActionState, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { FormularioConfirmacion } from '@/components/confirm-action-form';
 import { CargadorArchivos } from '@/components/file-uploader';
 import { MensajeFormulario } from '@/components/form-message';
 import { BotonEnvio } from '@/components/submit-button';
+import { formatearFechaHora } from '@/lib/format';
 import { ESTADO_INICIAL } from '@/lib/form-state';
-import { archivarCarpeta, crearCarpeta, renombrarCarpeta, subirArchivos } from './actions';
+import { archivarCarpeta, compartirCarpeta, crearCarpeta, dejarDeCompartir, renombrarCarpeta, subirArchivos } from './actions';
 
 export function SelectorPersona({
   personas,
@@ -138,8 +139,119 @@ function FormularioSubida({
   );
 }
 
-export function HerramientasWorkspace({ carpetaId, tareas }: { carpetaId: string | null; tareas: TareaWorkspace[] }): ReactNode {
-  const [panel, setPanel] = useState<'carpeta' | 'subida' | null>(null);
+function QuitarComparticion({ carpetaId, comparticion }: { carpetaId: string; comparticion: ComparticionWorkspace }): ReactNode {
+  const [pendiente, iniciar] = useTransition();
+  const [mensaje, setMensaje] = useState<string | null>(null);
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 py-2">
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-semibold text-tinta">{comparticion.persona.nombre}</span>
+        <span className="text-xs text-apagado">Desde el {formatearFechaHora(comparticion.compartidaEn)}</span>
+        {mensaje === null ? null : <span className="text-xs font-medium text-rojo">{mensaje}</span>}
+      </span>
+      <Boton
+        variante="sutil"
+        disabled={pendiente}
+        onClick={() => {
+          iniciar(async () => {
+            const resultado = await dejarDeCompartir(carpetaId, comparticion.id);
+            setMensaje(resultado.exito ? null : resultado.mensaje);
+          });
+        }}
+      >
+        <UserMinus aria-hidden="true" className="size-4" />
+        {pendiente ? 'Quitando…' : 'Quitar'}
+      </Boton>
+    </li>
+  );
+}
+
+function PanelCompartir({
+  carpetaId,
+  companeros,
+  comparticiones,
+  alCancelar,
+}: {
+  carpetaId: string;
+  companeros: { id: string; nombre: string }[];
+  comparticiones: ComparticionWorkspace[];
+  alCancelar: () => void;
+}): ReactNode {
+  const [estado, accion] = useActionState(compartirCarpeta.bind(null, carpetaId), ESTADO_INICIAL);
+  const id = useId();
+  const [vueltas, setVueltas] = useState(0);
+  const yaCompartidas = new Set(comparticiones.map(({ persona }) => persona.id));
+  const disponibles = companeros.filter(({ id: personaId }) => !yaCompartidas.has(personaId));
+
+  useEffect(() => {
+    if (estado.exito) {
+      setVueltas((actual) => actual + 1);
+    }
+  }, [estado]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-apagado">
+        Las personas con quienes comparta esta carpeta pueden ver, descargar y comentar sus archivos y subcarpetas. No pueden subir,
+        mover ni archivar nada.
+      </p>
+      <form action={accion} className="flex flex-col gap-3">
+        <MensajeFormulario estado={estado} />
+        <Seleccion
+          key={vueltas}
+          id={`${id}-persona`}
+          name="usuarioId"
+          etiqueta="Compartir con"
+          buscable
+          required
+          defaultValue=""
+          error={estado.errores.usuarioId}
+        >
+          <option value="" disabled>
+            Elija a una persona
+          </option>
+          {disponibles.map((persona) => (
+            <option key={persona.id} value={persona.id}>
+              {persona.nombre}
+            </option>
+          ))}
+        </Seleccion>
+        <div className="flex flex-wrap gap-2">
+          <BotonEnvio textoPendiente="Compartiendo…">Compartir</BotonEnvio>
+          <Boton variante="sutil" onClick={alCancelar}>
+            Cerrar
+          </Boton>
+        </div>
+      </form>
+      <div className="border-t border-borde pt-3">
+        <p className="text-sm font-semibold text-tinta">
+          {comparticiones.length === 0 ? 'Esta carpeta no está compartida.' : `Compartida con ${String(comparticiones.length)}`}
+        </p>
+        {comparticiones.length === 0 ? null : (
+          <ul className="flex flex-col divide-y divide-borde">
+            {comparticiones.map((comparticion) => (
+              <QuitarComparticion key={comparticion.id} carpetaId={carpetaId} comparticion={comparticion} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function HerramientasWorkspace({
+  carpetaId,
+  tareas,
+  companeros,
+  comparticiones,
+}: {
+  carpetaId: string | null;
+  tareas: TareaWorkspace[];
+  companeros: { id: string; nombre: string }[];
+  comparticiones: ComparticionWorkspace[];
+}): ReactNode {
+  const [panel, setPanel] = useState<'carpeta' | 'subida' | 'compartir' | null>(null);
   const cerrar = (): void => {
     setPanel(null);
   };
@@ -167,14 +279,29 @@ export function HerramientasWorkspace({ carpetaId, tareas }: { carpetaId: string
           <FolderPlus aria-hidden="true" className="size-4" />
           Nueva carpeta
         </Boton>
+        {carpetaId === null ? null : (
+          <Boton
+            variante={panel === 'compartir' ? 'primario' : 'secundario'}
+            aria-expanded={panel === 'compartir'}
+            onClick={() => {
+              setPanel(panel === 'compartir' ? null : 'compartir');
+            }}
+          >
+            <Share2 aria-hidden="true" className="size-4" />
+            Compartir carpeta
+            {comparticiones.length === 0 ? null : (
+              <span className="rounded-full bg-dorado-suave px-2 text-xs font-bold text-dorado-oscuro">{comparticiones.length}</span>
+            )}
+          </Boton>
+        )}
       </div>
       {panel === null ? null : (
         <div className="rounded-xl border border-borde bg-superficie p-4 shadow-[0_1px_2px_rgb(1_41_93/0.04)] motion-safe:animate-entrar sm:p-5">
-          {panel === 'carpeta' ? (
-            <FormularioCarpeta padreId={carpetaId} alCancelar={cerrar} />
-          ) : (
-            <FormularioSubida carpetaId={carpetaId} tareas={tareas} alCancelar={cerrar} />
-          )}
+          {panel === 'carpeta' ? <FormularioCarpeta padreId={carpetaId} alCancelar={cerrar} /> : null}
+          {panel === 'subida' ? <FormularioSubida carpetaId={carpetaId} tareas={tareas} alCancelar={cerrar} /> : null}
+          {panel === 'compartir' && carpetaId !== null ? (
+            <PanelCompartir carpetaId={carpetaId} companeros={companeros} comparticiones={comparticiones} alCancelar={cerrar} />
+          ) : null}
         </div>
       )}
     </div>
