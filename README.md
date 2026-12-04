@@ -4300,6 +4300,36 @@ Pedido de Gerencia (02/12/2026): entrar al sistema como cualquier trabajador par
 
 **Verificación por la API** en el entorno de prueba: una usuaria de Contabilidad y el propio gerente sobre sí mismo fueron rechazados; con el acceso el perfil fue el de la persona (sus roles, con el aviso del gerente); se rechazaron el acceso anidado y el cambio de contraseña; la persona no vio la sesión en su lista; un segundo acceso anuló el primero; «salir» devolvió a la sesión del gerente; al cerrar sesión el gerente, el acceso dejó de valer; la auditoría filtrada por el gerente mostró el ingreso y la salida marcados. Las páginas mostraron el botón solo al gerente y la franja solo durante el acceso. La interfaz la revisa el usuario.
 
+### 12.34 Workspace
+
+Pedido de Gerencia (04/12/2026): registrar un avance resultaba complicado cuando una tarea todavía no está terminada. Se pidió un espacio de trabajo donde cada persona cree carpetas y suba archivos para que el supervisor revise lo avanzado. En el menú se llama **Workspace** y va debajo de Documentos, en `/workspace`.
+
+- **Uno por trabajador:** cada persona tiene su propio Workspace. Puede crear carpetas (hasta 5 niveles), renombrarlas y subir archivos con el mismo cargador de las tareas: por partes, hasta 200 MB por archivo y 10 por envío.
+- **Versiones:** si se sube un archivo con el mismo nombre en la misma carpeta, sin importar mayúsculas, se guarda como versión nueva y las anteriores se conservan.
+- **Tarea relacionada (opcional):** al subir, se puede elegir una tarea abierta en la que la persona sea responsable o colaboradora. Quien asignó la tarea y su revisor reciben el aviso «Archivos en el Workspace para T-…», y el detalle de la tarea muestra la tarjeta «Archivos del Workspace».
+- **Quién ve:** la persona dueña ve y maneja su Workspace. El permiso `workspace:revisar` permite elegir arriba a cualquier trabajador y ver, descargar y comentar sus archivos, pero no cambiarlos. Quien ve una tarea también puede abrir los archivos enlazados a ella. Las demás personas reciben 403 y el intento queda en la auditoría.
+- **Permisos:** `workspace:usar` se dio a los cinco roles y `workspace:revisar` a Gerencia, Contabilidad y Administración. Se pueden cambiar en Roles y permisos.
+- **Detalle del archivo** (`/workspace/archivos/{id}`): visor incrustado (PDF, imágenes, Excel, Word y PowerPoint convertidos), versiones, datos y comentarios. La persona dueña además puede renombrarlo (manteniendo la extensión), moverlo de carpeta, cambiar la tarea o archivarlo.
+- **Comentarios:** cuando otra persona comenta, la dueña recibe el aviso «Comentario en …». Cuando la dueña responde, se avisa a quienes comentaron antes.
+- **Nada se borra:** archivar pide motivo. Una carpeta archivada se lleva su contenido. Los archivos archivados se consultan en «Ver archivados» y ya no admiten cambios ni comentarios.
+- **Registro:** crear, renombrar, mover, subir versiones, archivar y comentar quedan en la auditoría (`carpeta_workspace`, `archivo_workspace`, `comentario_workspace`). Cada vista o descarga queda como `DESCARGAR`, igual que los demás archivos.
+- **Técnica:**
+  - Migración `20261212120000_workspace`: tablas `carpetas_workspace`, `archivos_workspace`, `versiones_archivo_workspace` y `comentarios_workspace`. Nombres únicos por carpeta entre los no archivados (índices únicos parciales), validaciones (CHECK), los avisos `WORKSPACE_ARCHIVO` y `WORKSPACE_COMENTARIO` y los dos permisos.
+  - Rutas `GET /workspace`, `GET /workspace/opciones`, `GET /workspace/tareas/:tareaId`, `POST /workspace/carpetas`, `PUT /workspace/carpetas/:id`, `POST /workspace/carpetas/:id/archivo`, `POST /workspace/archivos`, `GET` y `PUT /workspace/archivos/:id`, `POST /workspace/archivos/:id/archivo` y `POST /workspace/archivos/:id/comentarios`.
+  - La ruta `/archivos/:id` reconoce los archivos del Workspace.
+
+**Verificación por la API** en el entorno de prueba, con usuarios de Gerencia, Asistente contable, Contabilidad y Comercial:
+
+- **Carpetas:** se rechazó una carpeta repetida con otras mayúsculas (409).
+- **Versiones:** una segunda subida con el mismo nombre quedó como versión 2.
+- **Accesos:** la dueña, la contadora (revisora y con permiso de revisar) y el gerente abrieron el archivo; la persona de Comercial recibió 403 en el Workspace, el archivo y la tarea.
+- **Avisos:** el gerente que asignó y la revisora recibieron el aviso de archivos. El comentario de la contadora avisó a la dueña y la respuesta avisó a la contadora.
+- **Rechazos:** la edición por la revisora (403), el cambio de extensión (400), archivar sin motivo (400) y comentar un archivo archivado (409).
+- **Archivado:** el archivo archivado salió de la tarea y apareció en «Archivados» con su motivo, y la carpeta archivada salió de la raíz.
+- **Páginas:** Workspace, Archivados, el detalle y la tarea respondieron 200 sin errores en los registros.
+
+La interfaz la revisa el usuario.
+
 ---
 
 ## Licencia y titularidad
