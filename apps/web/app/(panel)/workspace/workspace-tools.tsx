@@ -2,7 +2,7 @@
 
 import { type ComparticionWorkspace, MAXIMO_ARCHIVOS_POR_ENVIO, type TareaWorkspace } from '@sige/types';
 import { cn } from '@sige/ui/cn';
-import { Boton, Campo, Seleccion } from '@sige/ui/components';
+import { Boton, Campo, Casilla, Seleccion } from '@sige/ui/components';
 import { Archive, EllipsisVertical, FolderPlus, Pencil, Share2, Upload, UserMinus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
@@ -180,15 +180,37 @@ function PanelCompartir({
 }): ReactNode {
   const [estado, accion] = useActionState(compartirCarpeta.bind(null, carpetaId), ESTADO_INICIAL);
   const id = useId();
-  const [vueltas, setVueltas] = useState(0);
+  const [elegidos, setElegidos] = useState<string[]>([]);
+  const [busqueda, setBusqueda] = useState('');
   const yaCompartidas = new Set(comparticiones.map(({ persona }) => persona.id));
   const disponibles = companeros.filter(({ id: personaId }) => !yaCompartidas.has(personaId));
+  const termino = busqueda
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+  const visibles =
+    termino === ''
+      ? disponibles
+      : disponibles.filter(({ nombre }) =>
+          nombre
+            .normalize('NFD')
+            .replace(/\p{Diacritic}/gu, '')
+            .toLowerCase()
+            .includes(termino),
+        );
+  const todosVisiblesElegidos = visibles.length > 0 && visibles.every(({ id: personaId }) => elegidos.includes(personaId));
 
   useEffect(() => {
     if (estado.exito) {
-      setVueltas((actual) => actual + 1);
+      setElegidos([]);
+      setBusqueda('');
     }
   }, [estado]);
+
+  const alternar = (personaId: string, marcado: boolean): void => {
+    setElegidos((actuales) => (marcado ? [...actuales, personaId] : actuales.filter((actual) => actual !== personaId)));
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -198,27 +220,82 @@ function PanelCompartir({
       </p>
       <form action={accion} className="flex flex-col gap-3">
         <MensajeFormulario estado={estado} />
-        <Seleccion
-          key={vueltas}
-          id={`${id}-persona`}
-          name="usuarioId"
-          etiqueta="Compartir con"
-          buscable
-          required
-          defaultValue=""
-          error={estado.errores.usuarioId}
-        >
-          <option value="" disabled>
-            Elija a una persona
-          </option>
-          {disponibles.map((persona) => (
-            <option key={persona.id} value={persona.id}>
-              {persona.nombre}
-            </option>
-          ))}
-        </Seleccion>
+        {elegidos.map((personaId) => (
+          <input key={personaId} type="hidden" name="usuarioIds" value={personaId} />
+        ))}
+        {disponibles.length === 0 ? (
+          <p className="text-sm text-apagado">Ya está compartida con todas las personas activas.</p>
+        ) : (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium text-tinta">Compartir con</legend>
+            <Campo
+              id={`${id}-busqueda`}
+              etiqueta="Buscar persona"
+              type="search"
+              autoComplete="off"
+              value={busqueda}
+              onChange={(evento) => {
+                setBusqueda(evento.target.value);
+              }}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-marino tabular-nums">
+                {elegidos.length === 0 ? 'Ninguna persona marcada' : `${String(elegidos.length)} marcada${elegidos.length === 1 ? '' : 's'}`}
+              </span>
+              <span className="flex gap-1">
+                {visibles.length === 0 ? null : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ids = visibles.map(({ id: personaId }) => personaId);
+                      setElegidos((actuales) =>
+                        todosVisiblesElegidos ? actuales.filter((actual) => !ids.includes(actual)) : [...new Set([...actuales, ...ids])],
+                      );
+                    }}
+                    className="rounded-md px-2 py-1 font-semibold text-marino-claro hover:bg-fondo"
+                  >
+                    {todosVisiblesElegidos ? 'Desmarcar las mostradas' : 'Marcar las mostradas'}
+                  </button>
+                )}
+                {elegidos.length === 0 ? null : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setElegidos([]);
+                    }}
+                    className="rounded-md px-2 py-1 font-semibold text-apagado hover:bg-fondo hover:text-marino"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </span>
+            </div>
+            {visibles.length === 0 ? (
+              <p className="rounded-md border border-dashed border-borde p-3 text-sm text-apagado">Nadie coincide con la búsqueda.</p>
+            ) : (
+              <div className="grid max-h-64 gap-2 overflow-y-auto rounded-md border border-borde p-3 sm:grid-cols-2">
+                {visibles.map((persona) => (
+                  <Casilla
+                    key={persona.id}
+                    id={`${id}-persona-${persona.id}`}
+                    etiqueta={persona.nombre}
+                    checked={elegidos.includes(persona.id)}
+                    onChange={(evento) => {
+                      alternar(persona.id, evento.target.checked);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+            {estado.errores.usuarioIds === undefined ? null : (
+              <p className="text-sm font-medium text-rojo">{estado.errores.usuarioIds}</p>
+            )}
+          </fieldset>
+        )}
         <div className="flex flex-wrap gap-2">
-          <BotonEnvio textoPendiente="Compartiendo…">Compartir</BotonEnvio>
+          <BotonEnvio textoPendiente="Compartiendo…" disabled={elegidos.length === 0}>
+            {elegidos.length > 1 ? `Compartir con ${String(elegidos.length)} personas` : 'Compartir'}
+          </BotonEnvio>
           <Boton variante="sutil" onClick={alCancelar}>
             Cerrar
           </Boton>
