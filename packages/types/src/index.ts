@@ -25,3 +25,4 @@ export * from './task-tracking';
 export * from './tasks';
 export * from './templates';
 export * from './users';
+export * from './workspace';
