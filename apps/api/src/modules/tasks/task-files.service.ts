@@ -339,6 +339,7 @@ export class ArchivosTareaService {
         comprobantesEgreso: { take: 1, select: { id: true } },
         entregables: { take: 1, select: { etapa: { select: { proyectoId: true } } } },
         publicacionesInicio: { select: { paraTodos: true, rolIds: true, usuarioId: true, retiradaEn: true } },
+        versionesWorkspace: { take: 1, select: { archivoWorkspace: { select: { propietarioId: true, tareaId: true } } } },
       },
     });
 
@@ -357,6 +358,7 @@ export class ArchivosTareaService {
     const version = archivo.versiones[0];
     const financiero = archivo.vouchers.length > 0 || archivo.comprobantesEgreso.length > 0;
     const proyectoId = archivo.entregables[0]?.etapa.proyectoId;
+    const espacio = archivo.versionesWorkspace[0]?.archivoWorkspace;
     const denegar = async (motivo: string): Promise<never> => {
       await this.auditoria.registrar({
         actor: actorDesde(usuario, contexto),
@@ -369,7 +371,15 @@ export class ArchivosTareaService {
       throw new ForbiddenException({ mensaje: 'No tiene acceso a este archivo.', errores: [] });
     };
 
-    if (proyectoId !== undefined) {
+    if (espacio !== undefined) {
+      const tareaVisible =
+        espacio.tareaId !== null &&
+        (await this.prisma.tarea.count({ where: { AND: [{ id: espacio.tareaId }, this.acceso.filtroVisible(usuario)] } })) > 0;
+
+      if (espacio.propietarioId !== usuario.usuarioId && !usuario.permisos.has('workspace:revisar') && !tareaVisible) {
+        await denegar('Archivo del Workspace de otra persona');
+      }
+    } else if (proyectoId !== undefined) {
       const visible = usuario.permisos.has('proyecto:ver')
         ? await this.prisma.proyecto.count({ where: { AND: [{ id: proyectoId }, filtroProyectosVisibles(usuario)] } })
         : 0;
