@@ -359,44 +359,60 @@ export class GestionWorkspaceService {
     await this.notificaciones.publicar(notificados);
   }
 
-  async compartir(carpetaId: string, usuarioId: string, usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<void> {
+  async compartir(carpetaId: string, usuarioIds: readonly string[], usuario: UsuarioAutenticado, contexto: ContextoCliente): Promise<number> {
     const carpeta = await this.carpetaExistente(carpetaId, usuario);
 
-    if (usuarioId === usuario.usuarioId) {
-      throw errorCampo('usuarioId', 'La carpeta ya es suya.');
+    if (usuarioIds.includes(usuario.usuarioId)) {
+      throw errorCampo('usuarioIds', 'La carpeta ya es suya: no se comparte consigo mismo.');
     }
 
-    const [persona, autor] = await Promise.all([
-      this.prisma.usuario.findFirst({ where: { id: usuarioId, activo: true }, select: { id: true } }),
+    const [personas, vigentes, autor] = await Promise.all([
+      this.prisma.usuario.findMany({ where: { id: { in: [...usuarioIds] }, activo: true }, select: { id: true } }),
+      this.prisma.comparticionCarpetaWorkspace.findMany({
+        where: { carpetaId, usuarioId: { in: [...usuarioIds] }, retiradaEn: null },
+        select: { usuarioId: true },
+      }),
       this.prisma.usuario.findUniqueOrThrow({ where: { id: usuario.usuarioId }, select: { nombre: true } }),
     ]);
 
-    if (persona === null) {
-      throw errorCampo('usuarioId', 'Elija a una persona activa.');
+    if (personas.length !== usuarioIds.length) {
+      throw errorCampo('usuarioIds', 'Una de las personas elegidas ya no está activa. Recargue la página.');
+    }
+
+    const yaCompartidas = new Set(vigentes.map(({ usuarioId }) => usuarioId));
+    const nuevas = usuarioIds.filter((id) => !yaCompartidas.has(id));
+
+    if (nuevas.length === 0) {
+      throw new ConflictException({
+        mensaje: 'La carpeta ya está compartida con las personas elegidas.',
+        errores: [{ campo: 'usuarioIds', mensaje: 'Marque a otras personas.' }],
+      });
     }
 
     let notificados: string[];
 
     try {
       notificados = await this.prisma.$transaction(async (tx) => {
-        const comparticion = await tx.comparticionCarpetaWorkspace.create({
-          data: { carpetaId, usuarioId, compartidaPorId: usuario.usuarioId },
-        });
+        for (const usuarioId of nuevas) {
+          const comparticion = await tx.comparticionCarpetaWorkspace.create({
+            data: { carpetaId, usuarioId, compartidaPorId: usuario.usuarioId },
+          });
 
-        await this.auditoria.registrar(
-          {
-            actor: actorDesde(usuario, contexto),
-            accion: 'CREAR',
-            entidad: 'comparticion_workspace',
-            entidadId: comparticion.id,
-            despues: { carpetaId, usuarioId },
-          },
-          tx,
-        );
+          await this.auditoria.registrar(
+            {
+              actor: actorDesde(usuario, contexto),
+              accion: 'CREAR',
+              entidad: 'comparticion_workspace',
+              entidadId: comparticion.id,
+              despues: { carpetaId, usuarioId },
+            },
+            tx,
+          );
+        }
 
         return this.notificaciones.crear(
           {
-            destinatarios: [usuarioId],
+            destinatarios: nuevas,
             tipo: 'WORKSPACE_COMPARTIDO',
             titulo: `Carpeta compartida: ${recortar(carpeta.nombre, 80)}`,
             mensaje: `${autor.nombre} le compartió la carpeta «${recortar(carpeta.nombre, 80)}» de su Workspace.`,
@@ -411,8 +427,8 @@ export class GestionWorkspaceService {
     } catch (error) {
       if (esViolacionDeUnicidad(error)) {
         throw new ConflictException({
-          mensaje: 'La carpeta ya está compartida con esa persona.',
-          errores: [{ campo: 'usuarioId', mensaje: 'Elija a otra persona.' }],
+          mensaje: 'Otra persona cambió las comparticiones mientras tanto. Recargue la página y vuelva a intentarlo.',
+          errores: [],
         });
       }
 
@@ -420,6 +436,7 @@ export class GestionWorkspaceService {
     }
 
     await this.notificaciones.publicar(notificados);
+    return nuevas.length;
   }
 
   async dejarDeCompartir(
